@@ -1,200 +1,135 @@
 <template>
-  <div class="w-full px-4 py-6 lg:px-8">
-    <header class="mb-6 flex flex-wrap items-center justify-between gap-4">
-      <div>
-        <h1 class="font-display text-2xl font-bold text-foreground">Weekplanner</h1>
-        <p class="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
-          <CalendarDays class="size-3.5" />
-          Week van {{ formatWeekDate(weekStart) }} · sleep gerechten naar een eetmoment
+  <div class="mx-auto w-full max-w-[1800px] px-4 py-6 lg:px-8">
+    <header class="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <h1 class="font-display text-2xl font-bold text-foreground sm:text-3xl">Week van {{ formatWeekDate(weekStart) }}</h1>
+          <div class="flex items-center rounded-xl border border-border bg-card p-0.5">
+            <button type="button" aria-label="Vorige week" class="grid size-8 place-items-center rounded-lg transition-colors hover:bg-secondary" @click="shiftWeek(-1)">
+              <ChevronLeft class="size-4" />
+            </button>
+            <button type="button" aria-label="Volgende week" class="grid size-8 place-items-center rounded-lg transition-colors hover:bg-secondary" @click="shiftWeek(1)">
+              <ChevronRight class="size-4" />
+            </button>
+          </div>
+          <button v-if="!isCurrentWeek" type="button" class="rounded-lg px-2 py-1 text-sm font-medium text-primary hover:bg-primary/10" @click="goToday">Naar deze week</button>
+        </div>
+        <p v-if="plan" class="mt-1 text-sm text-muted-foreground tabular-nums">
+          {{ totalDishesCount }} van 35 eetmomenten gepland
+          <template v-if="avgKcalPerDay"> · gemiddeld {{ avgKcalPerDay.toLocaleString("nl") }} kcal per dag</template>
         </p>
       </div>
-      <div class="flex flex-wrap items-center gap-2">
-        <div class="flex items-center gap-1 rounded-xl border border-border bg-card p-1">
-          <button type="button" aria-label="Vorige week" class="grid size-7 place-items-center rounded-lg transition-colors hover:bg-secondary" @click="shiftWeek(-1)">
-            <ChevronLeft class="size-4" />
-          </button>
-          <button type="button" class="rounded-lg px-2 py-1 text-sm font-medium hover:bg-secondary" @click="goToday">Deze week</button>
-          <button type="button" aria-label="Volgende week" class="grid size-7 place-items-center rounded-lg transition-colors hover:bg-secondary" @click="shiftWeek(1)">
-            <ChevronRight class="size-4" />
-          </button>
-        </div>
+
+      <div class="flex items-center gap-2">
         <TargetProfileSelect v-model="activeProfileId" :profiles="targetProfiles" />
-        <template v-if="mode === 'edit'">
-          <button type="button" class="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-sm font-medium transition-colors hover:bg-secondary" @click="copyPreviousWeek">
-            <ClipboardCopy class="size-4" /> Kopieer vorige week
-          </button>
-          <button type="button" class="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-sm font-medium transition-colors hover:bg-secondary" @click="autoFillWeek">
-            <Wand2 class="size-4" /> Vul week
-          </button>
-        </template>
-        <NuxtLink :to="`/boodschappen?week=${isoDate(weekStart)}`" class="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-sm font-medium text-foreground no-underline transition-colors hover:bg-secondary">
+        <NuxtLink :to="`/boodschappen?week=${isoDate(weekStart)}`" class="inline-flex items-center gap-2 rounded-xl bg-primary px-3.5 py-2 text-sm font-semibold text-primary-foreground no-underline transition-opacity hover:opacity-90">
           <ShoppingCart class="size-4" /> Boodschappen
         </NuxtLink>
-        <NuxtLink to="/trends" class="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-sm font-medium text-foreground no-underline transition-colors hover:bg-secondary">
-          <TrendingUp class="size-4" /> Trends
-        </NuxtLink>
-        <button type="button" class="inline-flex items-center gap-2 rounded-xl bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90" @click="toggleMode">
-          <component :is="mode === 'edit' ? Lock : Pencil" class="size-4" />
-          {{ mode === "edit" ? "Opslaan" : "Bewerken" }}
-        </button>
+        <div class="relative">
+          <button
+            type="button"
+            aria-label="Meer"
+            title="Meer"
+            class="grid size-9 place-items-center rounded-xl border border-border bg-card transition-colors hover:bg-secondary"
+            @click="weekMenuOpen = !weekMenuOpen"
+          >
+            <MoreHorizontal class="size-4" />
+          </button>
+          <template v-if="weekMenuOpen">
+            <div class="fixed inset-0 z-30" @click="weekMenuOpen = false"></div>
+            <div class="absolute top-full right-0 z-40 mt-1 w-56 rounded-xl border border-border bg-popover p-1 text-sm shadow-lift">
+              <button type="button" class="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left hover:bg-secondary" @click="weekMenuOpen = false; copyPreviousWeek()">
+                <ClipboardCopy class="size-4" /> Kopieer vorige week
+              </button>
+              <button type="button" class="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left hover:bg-secondary" @click="weekMenuOpen = false; autoFillWeek()">
+                <Wand2 class="size-4" /> Lege vakjes automatisch vullen
+              </button>
+            </div>
+          </template>
+        </div>
       </div>
     </header>
 
     <div v-if="!plan" class="text-sm text-muted-foreground">Laden…</div>
 
     <template v-else>
-      <div class="mb-5 grid grid-cols-3 gap-3">
-        <StatCard label="Geplande dagen" :value="`${plannedDaysCount}/7`" />
-        <StatCard label="Gerechten deze week" :value="totalDishesCount" />
-        <StatCard label="Gem. kcal per dag" :value="avgKcalPerDay ?? '—'" />
+      <!-- Mobiel: dagkiezer, en daaronder alleen de kaart van die dag. -->
+      <div class="mb-3 grid grid-cols-7 gap-1 md:hidden">
+        <button
+          v-for="dag in WEEK_DAGEN"
+          :key="'m-' + dag.key"
+          type="button"
+          class="rounded-xl border px-0.5 py-2 text-center transition-colors"
+          :class="dag.key === mobileDag ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card'"
+          @click="selectMobileDag(dag.key)"
+        >
+          <p class="text-[11px] font-semibold uppercase" :class="dag.key === mobileDag ? '' : isToday(dag.key) ? 'text-primary' : 'text-muted-foreground'">{{ dag.label.slice(0, 2) }}</p>
+          <p class="text-xs font-bold tabular-nums">{{ formatDayDate(dateForDag(weekStart, dag.key)) }}</p>
+        </button>
       </div>
 
-      <!-- Mobiel: één dag tegelijk, met de macro's als horizontale balken en de
-           eetmomenten onder elkaar. De brede weektabel is daar onleesbaar. -->
-      <div class="md:hidden">
-        <div class="mb-3 grid grid-cols-7 gap-1">
-          <button
-            v-for="dag in WEEK_DAGEN"
-            :key="'m-' + dag.key"
-            type="button"
-            class="rounded-xl border px-0.5 py-2 text-center transition-colors"
-            :class="dag.key === mobileDag ? 'border-primary bg-primary/10' : 'border-border bg-card'"
-            @click="selectMobileDag(dag.key)"
-          >
-            <p class="text-[11px] font-semibold uppercase" :class="isToday(dag.key) ? 'text-primary' : 'text-muted-foreground'">{{ dag.label.slice(0, 2) }}</p>
-            <p class="text-xs font-bold tabular-nums">{{ formatDayDate(dateForDag(weekStart, dag.key)) }}</p>
-          </button>
-        </div>
+      <!-- Eén kaart per dag; het raster schaalt mee met de schermbreedte
+           (1 / 2 / 4 / 7 naast elkaar) i.p.v. een tabel met vaste breedte. -->
+      <div class="grid gap-3 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
+        <section
+          v-for="dag in WEEK_DAGEN"
+          :key="dag.key"
+          class="flex-col rounded-2xl border bg-card shadow-soft"
+          :class="[
+            isToday(dag.key) ? 'border-primary/60 ring-2 ring-primary/15' : 'border-border',
+            dag.key === mobileDag ? 'flex' : 'hidden md:flex'
+          ]"
+        >
+          <header class="flex items-baseline justify-between gap-2 px-3 pt-3 pb-1">
+            <h2 class="font-display text-base font-semibold" :class="isToday(dag.key) ? 'text-primary' : ''">{{ dag.label }}</h2>
+            <span v-if="isToday(dag.key)" class="rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold text-primary-foreground uppercase">Vandaag</span>
+            <span v-else class="text-xs tabular-nums text-muted-foreground">{{ formatDayDate(dateForDag(weekStart, dag.key)) }}</span>
+          </header>
 
-        <div class="mb-3 rounded-2xl border border-border bg-card p-4 shadow-soft">
-          <p class="mb-3 flex items-baseline justify-between font-display font-semibold">
-            <span>{{ dagLabel(mobileDag) }}<span v-if="isToday(mobileDag)" class="ml-1.5 text-[10px] font-medium text-primary uppercase">vandaag</span></span>
-            <span class="text-xs font-normal text-muted-foreground">macro's t.o.v. doel</span>
-          </p>
-          <DayTotalBars :totals="dayTotals(mobileDag)" :targets="targets" variant="inline" />
-        </div>
-
-        <div class="divide-y divide-border rounded-2xl border border-border bg-card shadow-soft">
-          <div v-for="moment in MEAL_MOMENTS" :key="'m-' + moment.key" class="relative p-3">
-            <p class="mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">{{ momentRowLabel(moment) }}</p>
-            <MealSlotRow
-              :meal-slot="slotFor(mobileDag, moment.key)"
-              :editable="mode === 'edit'"
-              :kok="kokNaam(slotFor(mobileDag, moment.key)?.kokUserId)"
-              @open="onFilledClick(mobileDag, moment.key)"
-              @search="openSearch(mobileDag, moment.key, 'mobile')"
-              @suggest="suggestRandom(mobileDag, moment.key)"
-              @notitie="editNotitie(mobileDag, moment.key)"
-              @kok="cycleKok(mobileDag, moment.key)"
-              @personen="editPersonen(mobileDag, moment.key)"
-              @clear="clearSlot(mobileDag, moment.key)"
-            />
-            <RecipeSearchPopover
-              v-if="mode === 'edit' && activeView === 'mobile' && activeCell === mobileDag + '|' + moment.key"
-              :recipes="recipesForMoment(moment.key)"
-              :ingredients="ingredients"
-              :categorie-label="RECIPE_CATEGORIE_LABELS[moment.categorie]"
-              align-right
-              :default-mode="popoverDefaultMode(mobileDag, moment.key)"
-              @choose="chooseRecipe(mobileDag, moment.key, $event)"
-              @choose-ingredient="chooseIngredient(mobileDag, moment.key, $event)"
-              @suggest="suggestFromPopover(mobileDag, moment.key, $event)"
-              @close="closePopover"
-            />
+          <div class="flex-1 px-3">
+            <div v-for="moment in MEAL_MOMENTS" :key="moment.key" class="relative py-2">
+              <p class="mb-1 text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">{{ momentRowLabel(moment) }}</p>
+              <MealSlotItem
+                :meal-slot="slotFor(dag.key, moment.key)"
+                :kok="kokNaam(slotFor(dag.key, moment.key)?.kokUserId)"
+                @open="onFilledClick(dag.key, moment.key, $event)"
+                @search="openSearch(dag.key, moment.key, $event)"
+                @suggest="suggestRandom(dag.key, moment.key)"
+                @notitie="editNotitie(dag.key, moment.key)"
+                @kok="cycleKok(dag.key, moment.key)"
+                @personen="editPersonen(dag.key, moment.key)"
+                @clear="clearSlot(dag.key, moment.key)"
+              />
+              <RecipeSearchPopover
+                v-if="activeCell === dag.key + '|' + moment.key"
+                :recipes="recipesForMoment(moment.key)"
+                :ingredients="ingredients"
+                :categorie-label="RECIPE_CATEGORIE_LABELS[moment.categorie]"
+                :align-right="popoverAlignRight"
+                :default-mode="popoverDefaultMode(dag.key, moment.key)"
+                @choose="chooseRecipe(dag.key, moment.key, $event)"
+                @choose-ingredient="chooseIngredient(dag.key, moment.key, $event)"
+                @suggest="suggestFromPopover(dag.key, moment.key, $event)"
+                @close="closePopover"
+              />
+            </div>
           </div>
-        </div>
-      </div>
 
-      <div class="hidden overflow-x-auto rounded-2xl border border-border bg-card shadow-soft md:block">
-        <table class="w-full min-w-[1050px] table-fixed border-collapse text-sm">
-          <thead>
-            <tr class="bg-secondary/60">
-              <th class="sticky left-0 z-10 w-32 bg-secondary/60 p-3 text-left text-xs font-semibold tracking-wide text-muted-foreground uppercase">Moment</th>
-              <th
-                v-for="dag in WEEK_DAGEN"
-                :key="'h-' + dag.key"
-                class="min-w-32 p-3 text-left"
-                :class="{ 'bg-primary/10': isToday(dag.key) }"
-              >
-                <span class="flex flex-col items-start gap-0.5">
-                  <span class="font-display text-sm font-semibold" :class="{ 'text-primary': isToday(dag.key) }">
-                    {{ dag.label }}
-                    <span v-if="isToday(dag.key)" class="ml-1.5 text-[10px] font-medium uppercase">vandaag</span>
-                  </span>
-                  <span class="text-xs font-normal tabular-nums text-muted-foreground">{{ formatDayDate(dateForDag(weekStart, dag.key)) }}</span>
-                </span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="moment in MEAL_MOMENTS" :key="moment.key" class="border-t border-border">
-              <th class="sticky left-0 z-10 bg-secondary/30 p-3 text-left align-top">
-                <div class="font-display text-sm font-semibold">{{ momentRowLabel(moment) }}</div>
-              </th>
-              <td
-                v-for="dag in WEEK_DAGEN"
-                :key="dag.key + moment.key"
-                class="group relative border-l border-border p-1.5 align-top transition-colors"
-                :class="{
-                  'bg-accent/15': dragOverKey === dag.key + moment.key,
-                  'bg-primary/5': isToday(dag.key) && dragOverKey !== dag.key + moment.key
-                }"
-                @dragover.prevent="onDragOver(dag.key, moment.key)"
-                @dragleave="onDragLeave"
-                @drop="onDrop(dag.key, moment.key)"
-              >
-                <MealSlotCell
-                  :meal-slot="slotFor(dag.key, moment.key)"
-                  :editable="mode === 'edit'"
-                  :kok="kokNaam(slotFor(dag.key, moment.key)?.kokUserId)"
-                  @open="onFilledClick(dag.key, moment.key)"
-                  @search="openSearch(dag.key, moment.key)"
-                  @suggest="suggestRandom(dag.key, moment.key)"
-                  @notitie="editNotitie(dag.key, moment.key)"
-                  @kok="cycleKok(dag.key, moment.key)"
-                  @personen="editPersonen(dag.key, moment.key)"
-                  @clear="clearSlot(dag.key, moment.key)"
-                />
-
-                <RecipeSearchPopover
-                  v-if="mode === 'edit' && activeView === 'desktop' && activeCell === dag.key + '|' + moment.key"
-                  :recipes="recipesForMoment(moment.key)"
-                  :ingredients="ingredients"
-                  :categorie-label="RECIPE_CATEGORIE_LABELS[moment.categorie]"
-                  :align-right="dag.key === 'zaterdag' || dag.key === 'zondag'"
-                  :default-mode="popoverDefaultMode(dag.key, moment.key)"
-                  @choose="chooseRecipe(dag.key, moment.key, $event)"
-                  @choose-ingredient="chooseIngredient(dag.key, moment.key, $event)"
-                  @suggest="suggestFromPopover(dag.key, moment.key, $event)"
-                  @close="closePopover"
-                />
-              </td>
-            </tr>
-          </tbody>
-          <tfoot>
-            <tr class="border-t border-border bg-secondary/30">
-              <th class="sticky left-0 z-10 bg-secondary/30 p-3 text-left text-xs font-semibold text-muted-foreground">Totaal</th>
-              <td v-for="dag in WEEK_DAGEN" :key="'total-' + dag.key" class="border-l border-border p-2.5 align-top">
-                <DayTotalBars :totals="dayTotals(dag.key)" :targets="targets" />
-              </td>
-            </tr>
-          </tfoot>
-        </table>
+          <footer class="mt-1 border-t border-border px-3 py-2.5">
+            <DayTotalBars :totals="dayTotals(dag.key)" :targets="targets" />
+          </footer>
+        </section>
       </div>
     </template>
 
     <div v-if="activeCell" class="fixed inset-0 z-10" @click="closePopover"></div>
-
-    <RecipeLibrary v-if="mode === 'edit'" :recipes="recipes" class="mt-5" @dragstart="draggedRecipeId = $event" />
 
     <RecipeDetail :recipe="detailRecipe" :personen="detailPersonen" @close="detailRecipe = null" @updated="onDetailUpdated" />
   </div>
 </template>
 
 <script setup lang="ts">
-import {
-  ChevronLeft, ChevronRight, CalendarDays, ShoppingCart, TrendingUp, Lock, Pencil, ClipboardCopy, Wand2
-} from "lucide-vue-next";
+import { ChevronLeft, ChevronRight, ShoppingCart, ClipboardCopy, Wand2, MoreHorizontal } from "lucide-vue-next";
 import { MEAL_MOMENTS, WEEK_DAGEN, RECIPE_CATEGORIE_LABELS, momentRowLabel, defaultPersonen, slotPersonen } from "~/composables/useMealMoments";
 import { mondayOf, isoDate, formatWeekDate, weekStartFromQuery, dateForDag, formatDayDate } from "~/composables/useWeek";
 import { emptyMacros, slotMacros, isSlotFilled, ingredientMacros, type Macros } from "~/composables/useMacros";
@@ -210,18 +145,15 @@ const plan = ref<any>(null);
 const recipes = ref<any[]>([]);
 const ingredients = ref<any[]>([]);
 const householdMembers = ref<{ userId: string; naam: string }[]>([]);
-const draggedRecipeId = ref<string | null>(null);
-const dragOverKey = ref<string | null>(null);
 
-const mode = ref<"edit" | "saved">("edit");
 const detailRecipe = ref<any | null>(null);
 const detailPersonen = ref<number | null>(null);
+const weekMenuOpen = ref(false);
 
 const activeCell = ref<string | null>(null);
-// Welke weergave de zoek-popover opende: de mobiele dagweergave en de
-// weektabel staan allebei in de DOM (via CSS verborgen), dus zonder dit
-// zou de popover twee keer openen.
-const activeView = ref<"desktop" | "mobile">("desktop");
+// De zoek-popover is 16rem breed; past dat niet meer rechts van het
+// aangeklikte vakje (laatste kolom, smal scherm), dan rechts uitlijnen.
+const popoverAlignRight = ref(false);
 
 // Geselecteerde dag in de mobiele dagweergave: vandaag als die in deze week
 // valt, anders maandag.
@@ -238,9 +170,7 @@ function selectMobileDag(dag: string) {
 
 const { targetProfiles, activeProfileId, targets, loadTargets } = useTargetProfiles();
 
-const plannedDaysCount = computed(
-  () => WEEK_DAGEN.filter((dag) => MEAL_MOMENTS.some((m) => isSlotFilled(slotFor(dag.key, m.key)))).length
-);
+const isCurrentWeek = computed(() => isoDate(weekStart.value) === isoDate(mondayOf(new Date())));
 
 const totalDishesCount = computed(() =>
   WEEK_DAGEN.reduce((sum, dag) => sum + MEAL_MOMENTS.filter((m) => isSlotFilled(slotFor(dag.key, m.key))).length, 0)
@@ -259,7 +189,7 @@ function categorieForMoment(moment: string) {
 
 function recipesForMoment(moment: string) {
   const categorie = categorieForMoment(moment);
-  return recipes.value.filter((r) => r.categorie === categorie);
+  return recipes.value.filter((r) => r.categorieen.includes(categorie));
 }
 
 function isToday(dagKey: string) {
@@ -282,12 +212,6 @@ async function loadIngredients() {
 }
 async function loadHouseholdMembers() {
   householdMembers.value = await $fetch<any[]>("/api/household/members" as any);
-}
-
-function toggleMode() {
-  mode.value = mode.value === "edit" ? "saved" : "edit";
-  localStorage.setItem("weekschema-mode", mode.value);
-  closePopover();
 }
 
 function shiftWeek(delta: number) {
@@ -339,32 +263,11 @@ function fitsWithinTargets(dag: string, moment: string, p: Macros) {
   );
 }
 
-function onDragOver(dag: string, moment: string) {
-  if (mode.value !== "edit") return;
-  dragOverKey.value = dag + moment;
-}
-
-function onDragLeave() {
-  dragOverKey.value = null;
-}
-
-async function onDrop(dag: string, moment: string) {
-  if (mode.value !== "edit") return;
-  dragOverKey.value = null;
-  if (!draggedRecipeId.value || !plan.value) return;
-  const recipeId = draggedRecipeId.value;
-  draggedRecipeId.value = null;
-  const recipe = recipes.value.find((r) => r.id === recipeId);
-  if (recipe && !(await confirmIfExceeds(dag, moment, recipe.naam, recipe.perPortie))) return;
-  await setSlot(dag, moment, recipeId);
-}
-
-function onFilledClick(dag: string, moment: string) {
-  if (mode.value === "saved") {
-    openDetail(dag, moment);
-  } else {
-    openSearch(dag, moment);
-  }
+// Recept: open het detailpaneel. Los ingrediënt heeft geen detail, dus dan
+// meteen de zoek-popover om hoeveelheid/keuze aan te passen.
+function onFilledClick(dag: string, moment: string, ev: MouseEvent) {
+  if (slotFor(dag, moment)?.recipe) openDetail(dag, moment);
+  else openSearch(dag, moment, ev);
 }
 
 function openDetail(dag: string, moment: string) {
@@ -524,8 +427,9 @@ async function confirmIfExceeds(dag: string, moment: string, naam: string, p: Ma
   );
 }
 
-function openSearch(dag: string, moment: string, view: "desktop" | "mobile" = "desktop") {
-  activeView.value = view;
+function openSearch(dag: string, moment: string, ev?: MouseEvent) {
+  const rect = (ev?.currentTarget as HTMLElement | null)?.getBoundingClientRect();
+  popoverAlignRight.value = !!rect && rect.left + 16 * 16 > window.innerWidth - 8;
   activeCell.value = dag + "|" + moment;
 }
 
@@ -614,8 +518,6 @@ async function suggestFromPopover(dag: string, moment: string, candidates: any[]
 }
 
 onMounted(() => {
-  const stored = localStorage.getItem("weekschema-mode");
-  if (stored === "edit" || stored === "saved") mode.value = stored;
   mobileDag.value = defaultMobileDag();
   loadWeek();
   loadRecipes();

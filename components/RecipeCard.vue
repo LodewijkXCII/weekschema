@@ -6,7 +6,7 @@
         <Star v-if="recipe.favoriet" class="size-3.5 shrink-0 text-accent" fill="currentColor" />
         {{ recipe.naam }}
       </p>
-      <span class="mt-1 inline-block rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground uppercase">{{ RECIPE_CATEGORIE_LABELS[recipe.categorie] }}</span>
+      <RecipeCategorieBadges :categorieen="recipe.categorieen" class="mt-1" />
       <RecipeTags :tags="recipe.tags" class="mt-1.5" />
       <p class="mt-2 text-xs text-muted-foreground">{{ recipe.porties }} portie(s)</p>
       <MacroSummary :macros="recipe.perPortie" class="mt-1" />
@@ -20,7 +20,6 @@
 
 <script setup lang="ts">
 import { Star, ThumbsUp, ThumbsDown } from "lucide-vue-next";
-import { RECIPE_CATEGORIE_LABELS } from "~/composables/useMealMoments";
 
 defineProps<{ recipe: any }>();
 </script>

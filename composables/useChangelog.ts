@@ -1,0 +1,105 @@
+// Wat er in de loop van de tijd bij is gekomen, nieuwste bovenaan -- getoond
+// op /changelog. Met de hand bijgehouden in gewone taal (geen commit-
+// berichten): voeg bij elke merkbare wijziging een item toe aan de bovenste
+// dag, of begin een nieuwe dag.
+
+export type ChangeSoort = "nieuw" | "verbeterd" | "opgelost" | "techniek";
+
+export interface ChangelogDag {
+  datum: string; // YYYY-MM-DD
+  titel: string;
+  items: { soort: ChangeSoort; tekst: string }[];
+}
+
+export const CHANGE_SOORT_LABELS: Record<ChangeSoort, string> = {
+  nieuw: "Nieuw",
+  verbeterd: "Verbeterd",
+  opgelost: "Opgelost",
+  techniek: "Techniek"
+};
+
+export const CHANGELOG: ChangelogDag[] = [
+  {
+    datum: "2026-10-21",
+    titel: "Nieuw weekbord, eigen kleuren en een slimmere boodschappenlijst",
+    items: [
+      { soort: "nieuw", tekst: "Boodschappenlijst: kies per week welke gerechten je wilt kopen; de rest gaat van de lijst." },
+      { soort: "nieuw", tekst: "Boodschappenlijst: afvinken wat in je mandje ligt wordt opgeslagen en gedeeld -- jullie zien elkaars vinkjes binnen 10 seconden." },
+      { soort: "nieuw", tekst: "Recepten kunnen bij meerdere eetmomenten horen, bv. lunch én diner." },
+      { soort: "nieuw", tekst: "Subrecept bekijken tijdens het koken: klik in een recept op een onderdeel (bv. pizzadeeg) en zie meteen hoeveel je daarvan moet maken." },
+      { soort: "nieuw", tekst: "Deze changelog-pagina." },
+      { soort: "verbeterd", tekst: "Weekbord opnieuw ontworpen: één kaart per dag die meeschaalt met je scherm, acties per vakje in een ⋯-menu, en geen bewerk-/opslaan-modus meer." },
+      { soort: "verbeterd", tekst: "Nieuw kleurschema: tomaatrood op crème, met een nieuw app-icoon." },
+      { soort: "verbeterd", tekst: "Op mobiel staat de navigatie op één regel." },
+      { soort: "techniek", tekst: "Slepen van gerechten naar het weekbord is verwijderd (werd niet gebruikt)." },
+      { soort: "techniek", tekst: "Vast testaccount voor de ontwikkelomgeving." }
+    ]
+  },
+  {
+    datum: "2026-10-12",
+    titel: "Recepten in recepten",
+    items: [
+      { soort: "nieuw", tekst: "Een recept kan een ander recept als ingrediënt gebruiken (bv. een pizzabodem in een pizza), in porties of gram. Macro's en boodschappen tellen automatisch mee." },
+      { soort: "nieuw", tekst: "Recepten verwijderen." },
+      { soort: "verbeterd", tekst: "Een recept dat je vanaf het weekbord opent, toont meteen de hoeveelheden voor het aantal personen van dat vakje." },
+      { soort: "verbeterd", tekst: "Elke pagina heeft een eigen titel in je browsertab." },
+      { soort: "verbeterd", tekst: "De geïnstalleerde app opent direct de kiosk-weergave." }
+    ]
+  },
+  {
+    datum: "2026-09-29",
+    titel: "Macrobalken en mobiel weekbord",
+    items: [
+      { soort: "nieuw", tekst: "Mobiele weergave voor weekbord en kiosk: één dag tegelijk." },
+      { soort: "verbeterd", tekst: "Macro's als horizontale balken ten opzichte van je dagdoel." },
+      { soort: "verbeterd", tekst: "De uitnodigingscode voor een huishouden kan ook nog ná het registreren worden ingevoerd." },
+      { soort: "opgelost", tekst: "Receptfoto's blijven bewaard na een update van de app." }
+    ]
+  },
+  {
+    datum: "2026-09-26",
+    titel: "Versie-indicator",
+    items: [
+      { soort: "nieuw", tekst: "In de header staat welke versie er draait, met een link naar de wijziging op GitHub." },
+      { soort: "techniek", tekst: "Automatisch uitrollen naar de Raspberry Pi krijgt meer tijd per update." }
+    ]
+  },
+  {
+    datum: "2026-09-24",
+    titel: "Personen per vakje",
+    items: [
+      { soort: "nieuw", tekst: "Per vakje op het weekbord instellen met hoeveel personen jullie eten; de boodschappenlijst schaalt mee." },
+      { soort: "nieuw", tekst: "Te installeren als app op telefoon en tablet, met eigen icoon." },
+      { soort: "verbeterd", tekst: "Niet ingelogd? Dan kom je direct op de inlogpagina." }
+    ]
+  },
+  {
+    datum: "2026-09-23",
+    titel: "Donkere modus",
+    items: [
+      { soort: "nieuw", tekst: "Donkere modus, volgt de instelling van je apparaat (de kiosk kan het ook los omschakelen)." },
+      { soort: "opgelost", tekst: "Hoeveelheden in 'stuks' worden opnieuw berekend als het gewicht per stuk van een ingrediënt verandert." }
+    ]
+  },
+  {
+    datum: "2026-09-22",
+    titel: "Ingrediënten en eenheden",
+    items: [
+      { soort: "nieuw", tekst: "Ingrediëntenoverzicht met bewerken, en het NEVO-bestand (RIVM) als terugval naast Albert Heijn voor rauwe/generieke ingrediënten." },
+      { soort: "nieuw", tekst: "Hoeveelheden invoeren in eetlepels, theelepels, stuks, ml enz. -- de app rekent zelf om naar gram." },
+      { soort: "nieuw", tekst: "Een vakje op het weekbord vullen met één los ingrediënt, bv. een handje noten." },
+      { soort: "opgelost", tekst: "Inloggen werkt ook als de app via een ander adres wordt geopend." }
+    ]
+  },
+  {
+    datum: "2026-09-14",
+    titel: "De eerste versie",
+    items: [
+      { soort: "nieuw", tekst: "Weekbord met 5 eetmomenten per dag, recepten met macro's, boodschappenlijst, trends en een kiosk-weergave voor de keukentablet." },
+      { soort: "nieuw", tekst: "Samen plannen: twee accounts in één huishouden via een uitnodigingscode." },
+      { soort: "nieuw", tekst: "Recepten importeren vanaf een link, tekst of foto." },
+      { soort: "nieuw", tekst: "Ingrediënten zoeken met voedingswaarden van Albert Heijn, en dagdoelen voor kcal en macro's (ook meerdere profielen)." },
+      { soort: "techniek", tekst: "Draait op een eigen Raspberry Pi, bereikbaar via Twingate." }
+    ]
+  }
+];

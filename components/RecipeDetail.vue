@@ -1,15 +1,24 @@
 <template>
   <Teleport to="body">
     <div v-if="recipe" class="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-[2px]" @click="$emit('close')">
-      <aside class="relative flex h-full w-full max-w-md flex-col overflow-y-auto border-l border-border bg-card p-5 shadow-lift" @click.stop>
+      <aside ref="paneel" class="relative flex h-full w-full max-w-md flex-col overflow-y-auto border-l border-border bg-card p-5 shadow-lift" @click.stop>
         <button type="button" class="absolute top-3 right-3 z-10 grid size-8 place-items-center rounded-lg border border-border bg-card text-muted-foreground hover:bg-secondary" @click="$emit('close')">
           <X class="size-4" />
         </button>
 
+        <button
+          v-if="isSub"
+          type="button"
+          class="mb-3 inline-flex items-center gap-1.5 self-start rounded-lg border border-border px-2.5 py-1.5 pr-3 text-sm font-medium hover:bg-secondary"
+          @click="terug"
+        >
+          <ArrowLeft class="size-4" /> Terug naar {{ ouder?.naam }}
+        </button>
+
         <div class="relative overflow-hidden rounded-2xl">
-          <RecipeThumb :recipe="recipe" />
-          <label class="absolute bottom-2 right-2 inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-card/90 px-2 py-1 text-xs font-medium">
-            <Camera class="size-3.5" /> {{ recipe.afbeeldingUrl ? "Foto wijzigen" : "Foto toevoegen" }}
+          <RecipeThumb :recipe="shown" />
+          <label v-if="!isSub" class="absolute bottom-2 right-2 inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-card/90 px-2 py-1 text-xs font-medium">
+            <Camera class="size-3.5" /> {{ shown.afbeeldingUrl ? "Foto wijzigen" : "Foto toevoegen" }}
             <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden @change="onFile" />
           </label>
         </div>
@@ -17,31 +26,40 @@
         <p v-if="uploadError" class="mt-2 text-sm text-destructive">{{ uploadError }}</p>
 
         <div class="mt-3 flex items-start justify-between gap-2">
-          <h2 class="font-display text-xl font-bold">{{ recipe.naam }}</h2>
+          <h2 class="font-display text-xl font-bold">{{ shown.naam }}</h2>
           <div class="flex shrink-0 gap-1.5">
             <NuxtLink
-              :to="`/recipes/${recipe.id}/edit`"
+              :to="`/recipes/${shown.id}/edit`"
               class="grid size-9 place-items-center rounded-lg border border-border text-muted-foreground transition-colors hover:text-foreground"
               title="Bewerken"
             >
               <Pencil class="size-4" />
             </NuxtLink>
             <button
+              v-if="!isSub"
               type="button"
               class="grid size-9 place-items-center rounded-lg border border-border text-muted-foreground transition-colors"
-              :class="recipe.favoriet ? 'border-accent text-accent' : 'hover:text-foreground'"
+              :class="shown.favoriet ? 'border-accent text-accent' : 'hover:text-foreground'"
               title="Favoriet"
               @click="toggleFavoriet"
             >
-              <Star class="size-4" :fill="recipe.favoriet ? 'currentColor' : 'none'" />
+              <Star class="size-4" :fill="shown.favoriet ? 'currentColor' : 'none'" />
             </button>
           </div>
         </div>
         <p class="mt-1 mb-2 flex items-center gap-2 text-sm text-muted-foreground">
-          <span class="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground uppercase">{{ RECIPE_CATEGORIE_LABELS[recipe.categorie] }}</span>
-          <template v-if="personen == null">· {{ recipe.porties }} portie(s)</template>
+          <RecipeCategorieBadges :categorieen="shown.categorieen" />
+          <template v-if="personen == null || isSub">· {{ shown.porties }} portie(s)</template>
         </p>
-        <div v-if="personen != null" class="mb-3 flex items-center gap-2 rounded-2xl border border-primary/30 bg-primary/10 px-3 py-2.5">
+        <div v-if="isSub" class="mb-3 flex items-center gap-2 rounded-2xl border border-primary/30 bg-primary/10 px-3 py-2.5">
+          <ChefHat class="size-5 text-primary" />
+          <p class="text-sm">
+            Nodig voor {{ ouder?.naam }}:
+            <strong class="font-display text-lg text-foreground tabular-nums">{{ formatPersonen(stapel.at(-1)!.porties) }}</strong>
+            portie(s)
+          </p>
+        </div>
+        <div v-else-if="personen != null" class="mb-3 flex items-center gap-2 rounded-2xl border border-primary/30 bg-primary/10 px-3 py-2.5">
           <Users class="size-5 text-primary" />
           <p class="text-sm">
             Maken voor <strong class="font-display text-lg text-foreground tabular-nums">{{ formatPersonen(personen) }}</strong>
@@ -49,19 +67,19 @@
           </p>
         </div>
 
-        <RecipeTags :tags="recipe.tags" class="mb-2" />
+        <RecipeTags :tags="shown.tags" class="mb-2" />
         <div v-if="allergenen.length" class="mb-2.5 flex flex-wrap gap-1">
           <span v-for="a in allergenen" :key="a" class="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-2 py-0.5 text-[11px] font-medium text-destructive">
             <TriangleAlert class="size-3" /> {{ a }}
           </span>
         </div>
 
-        <div class="mb-3 flex gap-2">
-          <FilterChip :active="recipe.mijnReactie === 1" class="gap-1.5" @click="react(1)">
-            <ThumbsUp class="size-3.5" /> {{ recipe.duimpjesOmhoog ?? 0 }}
+        <div v-if="!isSub" class="mb-3 flex gap-2">
+          <FilterChip :active="shown.mijnReactie === 1" class="gap-1.5" @click="react(1)">
+            <ThumbsUp class="size-3.5" /> {{ shown.duimpjesOmhoog ?? 0 }}
           </FilterChip>
-          <FilterChip :active="recipe.mijnReactie === -1" class="gap-1.5" @click="react(-1)">
-            <ThumbsDown class="size-3.5" /> {{ recipe.duimpjesOmlaag ?? 0 }}
+          <FilterChip :active="shown.mijnReactie === -1" class="gap-1.5" @click="react(-1)">
+            <ThumbsDown class="size-3.5" /> {{ shown.duimpjesOmlaag ?? 0 }}
           </FilterChip>
         </div>
 
@@ -87,19 +105,33 @@
             <button type="button" class="grid size-7 place-items-center rounded-lg border border-border hover:bg-secondary" @click="gewenstePorties = Math.max(0.5, gewenstePorties - 0.5)">
               <Minus class="size-3.5" />
             </button>
-            <span class="min-w-[70px] text-center text-xs tabular-nums">{{ formatPersonen(gewenstePorties) }} {{ personen != null ? (gewenstePorties === 1 ? "persoon" : "personen") : "portie(s)" }}</span>
+            <span class="min-w-[70px] text-center text-xs tabular-nums">{{ formatPersonen(gewenstePorties) }} {{ personen != null && !isSub ? (gewenstePorties === 1 ? "persoon" : "personen") : "portie(s)" }}</span>
             <button type="button" class="grid size-7 place-items-center rounded-lg border border-border hover:bg-secondary" @click="gewenstePorties += 0.5">
               <Plus class="size-3.5" />
             </button>
           </div>
         </div>
         <ul class="space-y-1 pl-1 text-sm">
-          <li v-for="ri in recipe.ingredients" :key="ri.id" class="flex justify-between">
-            <span v-if="ri.subRecipe" class="inline-flex items-center gap-1.5" title="Eigen recept">
-              <ChefHat class="size-3.5 text-primary" /> {{ ri.subRecipe.naam }}
-            </span>
-            <span v-else>{{ ri.ingredient?.naam }}</span>
-            <span class="tabular-nums text-muted-foreground">{{ formatHoeveelheid(ri) }}</span>
+          <li v-for="ri in shown.ingredients" :key="ri.id">
+            <button
+              v-if="ri.subRecipe"
+              type="button"
+              class="-mx-2 flex w-[calc(100%+1rem)] items-center justify-between gap-2 rounded-lg border border-primary/25 bg-primary/5 px-2 py-1.5 text-left transition-colors hover:bg-primary/10"
+              :title="`Recept ${ri.subRecipe.naam} bekijken`"
+              @click="openSub(ri)"
+            >
+              <span class="inline-flex min-w-0 items-center gap-1.5 font-medium">
+                <ChefHat class="size-3.5 shrink-0 text-primary" />
+                <span class="truncate">{{ ri.subRecipe.naam }}</span>
+              </span>
+              <span class="inline-flex shrink-0 items-center gap-1 tabular-nums text-muted-foreground">
+                {{ formatHoeveelheid(ri) }} <ChevronRight class="size-4 text-primary" />
+              </span>
+            </button>
+            <div v-else class="flex justify-between">
+              <span>{{ ri.ingredient?.naam }}</span>
+              <span class="tabular-nums text-muted-foreground">{{ formatHoeveelheid(ri) }}</span>
+            </div>
           </li>
         </ul>
 
@@ -109,7 +141,7 @@
             {{ kookModus ? "Gewone weergave" : "👨‍🍳 Kook-modus" }}
           </button>
         </div>
-        <p v-if="!recipe.bereiding" class="text-sm text-muted-foreground">Geen bereidingswijze toegevoegd.</p>
+        <p v-if="!shown.bereiding" class="text-sm text-muted-foreground">Geen bereidingswijze toegevoegd.</p>
         <ul v-else-if="kookModus" class="space-y-2">
           <li v-for="(stap, i) in stappen" :key="i" class="flex items-start gap-2 text-sm">
             <label class="flex cursor-pointer items-start gap-2">
@@ -118,17 +150,16 @@
             </label>
           </li>
         </ul>
-        <p v-else class="text-sm leading-relaxed whitespace-pre-wrap">{{ recipe.bereiding }}</p>
+        <p v-else class="text-sm leading-relaxed whitespace-pre-wrap">{{ shown.bereiding }}</p>
       </aside>
     </div>
   </Teleport>
 </template>
 
 <script setup lang="ts">
-import { X, Camera, Star, Pencil, TriangleAlert, ThumbsUp, ThumbsDown, Minus, Plus, Users, ChefHat } from "lucide-vue-next";
-import { RECIPE_CATEGORIE_LABELS } from "~/composables/useMealMoments";
+import { X, Camera, Star, Pencil, TriangleAlert, ThumbsUp, ThumbsDown, Minus, Plus, Users, ChefHat, ChevronRight, ArrowLeft } from "lucide-vue-next";
 import { INGREDIENT_UNITS } from "~/composables/useIngredientUnits";
-import { SUB_RECIPE_UNITS, flattenRecipe } from "~/server/utils/recipeTree";
+import { SUB_RECIPE_UNITS, flattenRecipe, recipeGram } from "~/server/utils/recipeTree";
 import { recipePerPortie } from "~/composables/useMacros";
 
 // `personen` wordt meegegeven als het recept vanuit een vakje op het
@@ -141,22 +172,61 @@ const emit = defineEmits<{ (e: "close"): void; (e: "updated", recipe: any): void
 const uploadError = ref("");
 const gewenstePorties = ref(1);
 const kookModus = ref(false);
-const afgevinkt = ref<boolean[]>([]);
+
+// Een subrecept (bv. de pizzabodem in een pizza) open je ín dit paneel, als
+// een stapel: `shown` is wat nu getoond wordt, met een knop terug. Elk item
+// onthoudt de porties en kook-modus van het recept eronder, zodat je bij
+// terugkeren verder gaat waar je was.
+const stapel = ref<{ recipe: any; porties: number; terugPorties: number; terugKookModus: boolean }[]>([]);
+const shown = computed(() => stapel.value.at(-1)?.recipe ?? props.recipe);
+const isSub = computed(() => stapel.value.length > 0);
+const paneel = ref<HTMLElement | null>(null);
+watch(() => stapel.value.length, () => nextTick(() => paneel.value?.scrollTo({ top: 0 })));
+const ouder = computed(() => (stapel.value.length > 1 ? stapel.value.at(-2)!.recipe : props.recipe));
+// Afgevinkte kook-stappen per recept, zodat je tussendoor even naar een
+// subrecept kunt zonder je voortgang in het hoofdgerecht kwijt te raken.
+const afgevinktPerRecept = ref<Record<string, boolean[]>>({});
 
 watch(
   () => [props.recipe?.id, props.personen],
   () => {
+    stapel.value = [];
+    afgevinktPerRecept.value = {};
     gewenstePorties.value = props.personen ?? (props.recipe?.porties || 1);
     kookModus.value = false;
   },
   { immediate: true }
 );
 
+// Hoeveel porties van het subrecept deze regel nodig heeft bij de huidige
+// schaal -- bij "gram" naar rato van het rauwe gewicht van het subrecept.
+function subPortiesNodig(ri: any) {
+  const nodig = (ri.hoeveelheid ?? ri.hoeveelheidGram) * schaal.value;
+  if (ri.eenheid !== "gram") return nodig;
+  const gram = recipeGram(ri.subRecipe);
+  return gram > 0 ? (nodig / gram) * (ri.subRecipe.porties || 1) : ri.subRecipe.porties || 1;
+}
+
+function openSub(ri: any) {
+  if (!ri.subRecipe) return;
+  const porties = Math.round(subPortiesNodig(ri) * 100) / 100;
+  stapel.value.push({ recipe: ri.subRecipe, porties, terugPorties: gewenstePorties.value, terugKookModus: kookModus.value });
+  gewenstePorties.value = porties;
+  kookModus.value = false;
+}
+
+function terug() {
+  const item = stapel.value.pop();
+  if (!item) return;
+  gewenstePorties.value = item.terugPorties;
+  kookModus.value = item.terugKookModus;
+}
+
 function formatPersonen(n: number) {
   return n.toLocaleString("nl");
 }
 
-const schaal = computed(() => gewenstePorties.value / (props.recipe?.porties || 1));
+const schaal = computed(() => gewenstePorties.value / (shown.value?.porties || 1));
 
 // Toont de hoeveelheid in de eenheid waarin 'm ook echt is ingevoerd (bv.
 // "2 eetlepel"), niet altijd omgerekend naar gram -- dat is precies wat je
@@ -171,29 +241,34 @@ function formatHoeveelheid(ri: any) {
 
   const label = [...INGREDIENT_UNITS, ...SUB_RECIPE_UNITS].find((u) => u.key === eenheid)?.label ?? eenheid;
   const afgerond = Math.round(geschaald * 10) / 10;
-  return `${afgerond} ${label}`;
+  return `${afgerond.toLocaleString("nl")} ${label}`;
 }
 
 const stappen = computed<string[]>(() =>
-  ((props.recipe?.bereiding as string | undefined) ?? "")
+  ((shown.value?.bereiding as string | undefined) ?? "")
     .split("\n")
     .map((s: string) => s.trim())
     .filter((s: string) => s.length > 0)
 );
 
-watch(stappen, (list) => {
-  afgevinkt.value = list.map(() => false);
-});
+watch(
+  [() => shown.value?.id, stappen],
+  ([id, list]) => {
+    if (id && !afgevinktPerRecept.value[id]) afgevinktPerRecept.value[id] = list.map(() => false);
+  },
+  { immediate: true }
+);
+const afgevinkt = computed(() => afgevinktPerRecept.value[shown.value?.id] ?? []);
 
 const allergenen = computed(() => {
   const set = new Set<string>();
-  for (const { ingredient } of flattenRecipe(props.recipe)) {
+  for (const { ingredient } of flattenRecipe(shown.value)) {
     for (const a of ingredient.allergenen ?? []) set.add(a);
   }
   return [...set];
 });
 
-const perPortie = computed(() => recipePerPortie(props.recipe));
+const perPortie = computed(() => recipePerPortie(shown.value));
 
 async function toggleFavoriet() {
   if (!props.recipe) return;

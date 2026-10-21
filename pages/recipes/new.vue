@@ -41,7 +41,7 @@ const importedUnmatchedCount = ref(0);
 
 function onImported(result: any) {
   form.value.naam = result.naam;
-  form.value.categorie = result.categorie;
+  form.value.categorieen = result.categorieen?.length ? result.categorieen : ["diner"];
   form.value.porties = result.porties || 1;
   form.value.bereiding = result.bereiding ?? "";
   form.value.rows = result.ingredienten.map((ing: any) => ({

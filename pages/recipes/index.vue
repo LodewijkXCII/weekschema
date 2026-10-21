@@ -56,7 +56,7 @@ const alleTags = computed(() => {
 const gefilterd = computed(() =>
   recipes.value.filter((r) => {
     if (alleenFavorieten.value && !r.favoriet) return false;
-    if (categorieFilter.value && r.categorie !== categorieFilter.value) return false;
+    if (categorieFilter.value && !r.categorieen.includes(categorieFilter.value)) return false;
     if (tagFilter.value && !(r.tags ?? []).includes(tagFilter.value)) return false;
     return true;
   })

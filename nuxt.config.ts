@@ -20,7 +20,7 @@ export default defineNuxtConfig({
   app: {
     head: {
       meta: [
-        { name: "theme-color", content: "#1f6f3d" },
+        { name: "theme-color", content: "#cf3a21" },
         // iOS: fullscreen (zonder Safari-balken) openen vanaf het
         // beginscherm -- werkt daar ook zonder HTTPS/service worker.
         { name: "apple-mobile-web-app-capable", content: "yes" },
@@ -89,8 +89,8 @@ export default defineNuxtConfig({
       start_url: "/kiosk",
       scope: "/",
       display: "standalone",
-      theme_color: "#1f6f3d",
-      background_color: "#faf8ed",
+      theme_color: "#cf3a21",
+      background_color: "#fdf6ed",
       icons: [
         { src: "pwa-64x64.png", sizes: "64x64", type: "image/png" },
         { src: "pwa-192x192.png", sizes: "192x192", type: "image/png" },

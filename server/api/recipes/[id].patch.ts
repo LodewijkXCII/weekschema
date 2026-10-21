@@ -1,12 +1,13 @@
 import { and, eq } from "drizzle-orm";
 import { requireHousehold } from "../../utils/session";
 import { db } from "../../db";
-import { recipes, recipeIngredients, recipeCategorieen, type RecipeCategorie } from "../../db/schema";
+import { recipes, recipeIngredients, type RecipeCategorie } from "../../db/schema";
 import { resolveRecipeIngredientRows, type RecipeIngredientInput } from "../../utils/recipeIngredients";
+import { parseCategorieen } from "../../utils/recipeCategorieen";
 
 interface Body {
   naam?: string;
-  categorie?: RecipeCategorie;
+  categorieen?: RecipeCategorie[];
   bereiding?: string | null;
   porties?: number;
   favoriet?: boolean;
@@ -15,7 +16,7 @@ interface Body {
 }
 
 // PATCH /api/recipes/:id -- zowel lichte veld-updates (favoriet-toggle
-// vanuit RecipeDetail) als een volledige bewerking (naam/categorie/
+// vanuit RecipeDetail) als een volledige bewerking (naam/categorieën/
 // porties/bereiding/tags/ingrediënten vanuit de edit-pagina). Alleen
 // meegegeven velden worden gewijzigd; `ingredienten`, indien meegegeven,
 // vervangt de hele ingrediëntenlijst (simpeler en minder foutgevoelig dan
@@ -25,19 +26,13 @@ export default defineEventHandler(async (event) => {
   const id = getRouterParam(event, "id");
   const body = await readBody<Body>(event);
 
-  if (body.categorie !== undefined && !recipeCategorieen.includes(body.categorie)) {
-    throw createError({
-      statusCode: 400,
-      statusMessage: `Categorie moet een van de volgende zijn: ${recipeCategorieen.join(", ")}`
-    });
-  }
   if (body.ingredienten !== undefined && body.ingredienten.length === 0) {
     throw createError({ statusCode: 400, statusMessage: "Minstens 1 ingrediënt is verplicht" });
   }
 
   const set: Record<string, unknown> = {};
   if (typeof body.naam === "string" && body.naam.trim()) set.naam = body.naam.trim();
-  if (body.categorie !== undefined) set.categorie = body.categorie;
+  if (body.categorieen !== undefined) set.categorieen = parseCategorieen(body.categorieen);
   if (body.bereiding !== undefined) set.bereiding = body.bereiding;
   if (body.porties !== undefined) set.porties = body.porties || 1;
   if (typeof body.favoriet === "boolean") set.favoriet = body.favoriet;

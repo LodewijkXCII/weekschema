@@ -26,7 +26,7 @@ export type RecipeCategorie = "ontbijt" | "lunch" | "diner" | "tussendoor";
 
 export interface ExtractedRecipe {
   naam: string;
-  categorie: RecipeCategorie;
+  categorieen: RecipeCategorie[];
   porties: number;
   bereiding: string | null;
   ingredienten: { naam: string; hoeveelheidGram: number }[];
@@ -36,7 +36,7 @@ const RECIPE_SCHEMA = {
   type: "object",
   properties: {
     naam: { type: "string" },
-    categorie: { type: "string", enum: ["ontbijt", "lunch", "diner", "tussendoor"] },
+    categorieen: { type: "array", items: { type: "string", enum: ["ontbijt", "lunch", "diner", "tussendoor"] } },
     porties: { type: "integer" },
     bereiding: { type: ["string", "null"] },
     ingredienten: {
@@ -52,14 +52,14 @@ const RECIPE_SCHEMA = {
       }
     }
   },
-  required: ["naam", "categorie", "porties", "bereiding", "ingredienten"],
+  required: ["naam", "categorieen", "porties", "bereiding", "ingredienten"],
   additionalProperties: false
 } as const;
 
 const SYSTEM_PROMPT = `Je zet een kookrecept (uit tekst of een foto) om naar gestructureerde data voor een maaltijdplanner-app.
 
 Regels:
-- "categorie" is exact een van: "ontbijt", "lunch", "diner", "tussendoor" -- kies wat het meest logisch is voor dit gerecht.
+- "categorieen" bevat één of meer van: "ontbijt", "lunch", "diner", "tussendoor" -- de eetmomenten waarvoor dit gerecht logisch is (bv. ["lunch", "diner"] voor een maaltijdsalade). Kies er minstens één.
 - "porties" is een geheel getal (waarvoor het recept standaard bedoeld is). Gebruik 1 als dit niet duidelijk is.
 - "hoeveelheidGram" is altijd in grammen -- reken elke andere eenheid om, ook uit Engelstalige/Amerikaanse bronnen:
   - Vloeistoffen: 1 ml ≈ 1 g, 1 liter = 1000 g.

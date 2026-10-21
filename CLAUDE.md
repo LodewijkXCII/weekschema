@@ -7,8 +7,12 @@ kiosk-weergave voor een keukentablet.
 ## Stack
 - **Nuxt 3** -- frontend (Vue) + server API routes (Nitro)
 - **Tailwind CSS v4** -- design tokens (OKLCH-kleuren, Bricolage Grotesque
-  + DM Sans) overgenomen van een Lovable-referentieontwerp, zie
-  `assets/css/main.css`. `layouts/default.vue` is de normale app-chrome
+  + DM Sans) in `assets/css/main.css`; opzet van een Lovable-referentieontwerp,
+  kleurschema eigen: tomaatrood (primary) op crème, aubergine tekst, saffraan
+  accent. Kleuren altijd via de tokens, niet hardcoden (uitzondering: de
+  placeholder-verlopen in `RecipeThumb.vue` en het app-icoon `public/icon.svg`,
+  de PNG-iconen daarvan genereer je met
+  `npx @vite-pwa/assets-generator --preset minimal-2023 public/icon.svg`). `layouts/default.vue` is de normale app-chrome
   (header/nav); `layouts/kiosk.vue` is bewust kaal (geen nav) voor
   `pages/kiosk.vue`.
 - **Drizzle ORM** + **Postgres** -- data
@@ -31,6 +35,11 @@ kiosk-weergave voor een keukentablet.
   `diner` -- zie `composables/useMealMoments.ts` en
   `server/db/schema.ts:MEAL_MOMENTS`). Deze volgorde en namen niet
   veranderen zonder de UI en API mee te updaten.
+- Een recept heeft één of meer **categorieën** (`recipes.categorieen`,
+  text[] uit ontbijt/lunch/diner/tussendoor, bv. lunch én diner). Het
+  weekbord biedt een recept alleen aan bij een eetmoment waarvan de
+  categorie erin staat. Validatie (minstens één, vaste volgorde):
+  `server/utils/recipeCategorieen.ts`.
 - Macro's (kcal/eiwit/vet/koolhydraten) worden altijd opgeslagen **per
   100 gram** op het ingrediënt, en berekend/opgeteld server-side (nooit
   client-side hardcoden).
@@ -69,6 +78,12 @@ kiosk-weergave voor een keukentablet.
   diner, anders het aantal porties van het recept (1 voor een los
   ingrediënt) -- zie `slotPersonen()` in `composables/useMealMoments.ts`. De
   boodschappenlijst schaalt hier per vakje op.
+- De boodschappenlijst zelf wordt nooit opgeslagen (volgt live uit het
+  weekbord); alleen de stand per week in `shopping_lists`: uitgesloten
+  gerechten (`r:<recipeId>`/`i:<ingredientId>`), gekochte items en
+  basisvoorraad die op is (op ingrediëntnaam). Wijzigingen gaan per klik als
+  aan/uit-operatie (`PATCH /api/boodschappen/:weekPlanId`) zodat twee mensen
+  tegelijk kunnen afvinken; de pagina ververst elke 10 s.
 - Alle data is scoped op `householdId`, niet op losse users -- elke
   API-route gebruikt `requireHousehold(event)` uit
   `server/utils/session.ts` om dit af te dwingen.
@@ -83,8 +98,15 @@ kiosk-weergave voor een keukentablet.
 - Draait lokaal via Docker Compose (`docker compose up`) en wordt actief
   ontwikkeld/getest; `server/db/auth-schema.ts` is al gegenereerd via
   `npm run auth:generate`, geen placeholder meer.
-- Grotendeels compleet: weekbord (drag&drop, week kopiëren, auto-vullen,
-  notities, "wie kookt", meerdere doelprofielen), recepten (favorieten,
+- Dev-login: `admin@test.nl` / `admin`, aangemaakt door
+  `server/plugins/devAdmin.ts` (alleen in de dev-server, nooit in productie).
+  Dat account wordt automatisch lid van het actieve huishouden (laatst
+  geplande week) en telt dus mee als huishoudlid, bv. bij "wie kookt".
+- Grotendeels compleet: weekbord (dagkaarten in een meeschalend raster,
+  acties per vakje via een ⋯-menu, week kopiëren, auto-vullen, notities,
+  "wie kookt", meerdere doelprofielen -- bewust géén drag&drop meer),
+  receptdetail (subrecepten openen in hetzelfde paneel, geschaald naar wat het
+  hoofdgerecht nodig heeft), recepten (favorieten,
   tags, duimpjes, portie-schuifje, kook-modus, import via URL/tekst/foto),
   ingrediënten (overzicht, live AH/NEVO-zoeken, bewerken, zoekbare
   ingrediënt-picker), boodschappenlijst (gesorteerd op winkelcategorie),
@@ -93,5 +115,12 @@ kiosk-weergave voor een keukentablet.
   bestaande invoerformulieren; op de Pi de Twingate Resources/Service
   Account/GitHub-secrets afmaken zodat automatische deploys ook echt
   werken (zie `DEPLOY.md` stap 6 t/m 9).
+
+## Changelog
+Bij elke merkbare wijziging een regel toevoegen aan `CHANGELOG` in
+`composables/useChangelog.ts` (getoond op `/changelog`): in gewone taal,
+vanuit de gebruiker gezien, met soort nieuw/verbeterd/opgelost/techniek.
+Nieuwste dag bovenaan; een nieuwe dag laat het stipje bij "Wat is nieuw" in
+de header weer verschijnen.
 
 Zie `README.md` voor volledige setup- en deploy-instructies.

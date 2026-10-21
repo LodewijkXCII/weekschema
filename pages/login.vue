@@ -2,7 +2,7 @@
   <div class="mx-auto flex min-h-full max-w-[380px] flex-col justify-center px-4 py-10">
     <div class="mb-6 flex flex-col items-center gap-3 text-center">
       <span class="bg-hero text-primary-foreground grid size-12 place-items-center rounded-2xl">
-        <Leaf class="size-6" />
+        <CookingPot class="size-6" />
       </span>
       <h1 class="font-display text-2xl font-bold text-foreground">Inloggen</h1>
     </div>
@@ -27,7 +27,7 @@
 </template>
 
 <script setup lang="ts">
-import { Leaf } from "lucide-vue-next";
+import { CookingPot } from "lucide-vue-next";
 
 useHead({ title: "Inloggen" });
 

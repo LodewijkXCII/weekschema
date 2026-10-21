@@ -1,32 +1,29 @@
 <template>
-  <!-- inline: één regel per macro (naam | balk | waarde/doel | %), voor een
-       brede plek zoals de dagweergave op mobiel.
-       stacked: naam + % boven de balk en waarde/doel eronder, voor een smalle
-       kolom zoals de Totaal-rij van de weektabel. -->
-  <div v-if="variant === 'inline'" class="space-y-2">
-    <div v-for="m in rows" :key="m.key" class="flex items-center gap-2.5 text-xs tabular-nums">
-      <span class="w-12 flex-none font-semibold" :style="{ color: `var(${m.kleur})` }">{{ m.naam }}</span>
-      <div class="h-2.5 min-w-0 flex-1 overflow-hidden rounded-full bg-border">
-        <div class="h-full rounded-full transition-all" :style="barStyle(m)"></div>
-      </div>
-      <span class="flex-none text-muted-foreground">
-        <span class="font-semibold text-foreground">{{ m.waarde }}</span> / {{ m.doel }}{{ m.eenheid }}
+  <!-- Compacte dagtotalen onderaan een dagkaart: kcal als balk t.o.v. het
+       doel, eiwit/koolhydraten/vet als percentage ernaast. Boven de 100%
+       kleurt het rood. -->
+  <div class="text-[11px] tabular-nums">
+    <div class="flex items-baseline justify-between gap-2">
+      <span class="text-muted-foreground">
+        <span class="font-display text-sm font-semibold text-foreground">{{ kcal.waarde.toLocaleString("nl") }}</span>
+        / {{ kcal.doel.toLocaleString("nl") }} kcal
       </span>
-      <span class="w-10 flex-none text-right font-bold" :class="m.pct > 100 ? 'text-destructive' : ''">{{ m.pct }}%</span>
+      <span class="font-bold" :class="kcal.pct > 100 ? 'text-destructive' : ''">{{ kcal.pct }}%</span>
     </div>
-  </div>
-  <div v-else class="space-y-2">
-    <div v-for="m in rows" :key="m.key" class="text-[11px] tabular-nums">
-      <div class="flex items-baseline justify-between gap-1">
-        <span class="font-semibold" :style="{ color: `var(${m.kleur})` }">{{ m.naam }}</span>
-        <span class="font-bold" :class="m.pct > 100 ? 'text-destructive' : ''">{{ m.pct }}%</span>
-      </div>
-      <div class="mt-0.5 h-1.5 overflow-hidden rounded-full bg-border">
-        <div class="h-full rounded-full transition-all" :style="barStyle(m)"></div>
-      </div>
-      <div class="mt-0.5 text-muted-foreground">
-        <span class="font-semibold text-foreground">{{ m.waarde }}</span> / {{ m.doel }}{{ m.eenheid }}
-      </div>
+    <div class="mt-1 h-1.5 overflow-hidden rounded-full bg-muted">
+      <div class="h-full rounded-full transition-all" :style="barStyle(kcal)"></div>
+    </div>
+    <div class="mt-1.5 flex justify-between gap-1">
+      <span
+        v-for="m in macros"
+        :key="m.key"
+        class="inline-flex items-center gap-1"
+        :title="`${m.naam}: ${m.waarde} / ${m.doel}g`"
+      >
+        <span class="size-1.5 rounded-full" :style="{ background: `var(${m.kleur})` }"></span>
+        <span class="text-muted-foreground">{{ m.kort }}</span>
+        <span class="font-semibold" :class="m.pct > 100 ? 'text-destructive' : ''">{{ m.pct }}%</span>
+      </span>
     </div>
   </div>
 </template>
@@ -34,23 +31,19 @@
 <script setup lang="ts">
 import type { Macros } from "~/composables/useMacros";
 
-const props = withDefaults(
-  defineProps<{
-    totals: Macros;
-    targets: { maxKcal: number; maxEiwit: number; maxVet: number; maxKoolhydraten: number };
-    variant?: "stacked" | "inline";
-  }>(),
-  { variant: "stacked" }
-);
+const props = defineProps<{
+  totals: Macros;
+  targets: { maxKcal: number; maxEiwit: number; maxVet: number; maxKoolhydraten: number };
+}>();
 
 const METRICS = [
-  { key: "kcal" as const, naam: "Kcal", eenheid: "", kleur: "--kcal", targetKey: "maxKcal" as const },
-  { key: "eiwit" as const, naam: "Eiwit", eenheid: "g", kleur: "--protein", targetKey: "maxEiwit" as const },
-  { key: "kh" as const, naam: "Koolh.", eenheid: "g", kleur: "--carbs", targetKey: "maxKoolhydraten" as const },
-  { key: "vet" as const, naam: "Vet", eenheid: "g", kleur: "--fat", targetKey: "maxVet" as const }
+  { key: "kcal" as const, naam: "Kcal", kort: "kcal", kleur: "--kcal", targetKey: "maxKcal" as const },
+  { key: "eiwit" as const, naam: "Eiwit", kort: "E", kleur: "--protein", targetKey: "maxEiwit" as const },
+  { key: "kh" as const, naam: "Koolhydraten", kort: "KH", kleur: "--carbs", targetKey: "maxKoolhydraten" as const },
+  { key: "vet" as const, naam: "Vet", kort: "V", kleur: "--fat", targetKey: "maxVet" as const }
 ];
 
-// Percentage van het dag-doel; boven de 100% kleurt de balk rood.
+// Percentage van het dag-doel.
 const rows = computed(() =>
   METRICS.map((m) => {
     const target = props.targets[m.targetKey];
@@ -62,6 +55,8 @@ const rows = computed(() =>
     };
   })
 );
+const kcal = computed(() => rows.value[0]);
+const macros = computed(() => rows.value.slice(1));
 
 function barStyle(m: (typeof rows.value)[number]) {
   return {

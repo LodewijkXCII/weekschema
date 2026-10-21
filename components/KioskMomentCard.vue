@@ -16,8 +16,8 @@
         <p class="mt-1 text-sm tabular-nums text-muted-foreground">
           {{ Math.round(recipePerPortie(mealSlot.recipe).kcal) }} kcal
         </p>
-        <p v-if="mealSlot.notitie" class="mt-1.5 flex items-start gap-1.5 text-sm text-accent">
-          <StickyNote class="mt-0.5 size-4 shrink-0" /> {{ mealSlot.notitie }}
+        <p v-if="mealSlot.notitie" class="mt-1.5 flex items-start gap-1.5 text-sm text-foreground/80">
+          <StickyNote class="mt-0.5 size-4 shrink-0 text-accent" /> {{ mealSlot.notitie }}
         </p>
         <p v-if="kok" class="mt-1.5 flex items-center gap-1.5 text-sm text-muted-foreground">
           <User class="size-4 shrink-0" /> {{ kok }}
@@ -36,8 +36,8 @@
         <p class="mt-1 text-sm tabular-nums text-muted-foreground">
           {{ formatHoeveelheid(mealSlot.ingredientHoeveelheid, mealSlot.ingredientEenheid) }} · {{ Math.round(slotMacros(mealSlot).kcal) }} kcal
         </p>
-        <p v-if="mealSlot.notitie" class="mt-1.5 flex items-start gap-1.5 text-sm text-accent">
-          <StickyNote class="mt-0.5 size-4 shrink-0" /> {{ mealSlot.notitie }}
+        <p v-if="mealSlot.notitie" class="mt-1.5 flex items-start gap-1.5 text-sm text-foreground/80">
+          <StickyNote class="mt-0.5 size-4 shrink-0 text-accent" /> {{ mealSlot.notitie }}
         </p>
       </div>
     </div>

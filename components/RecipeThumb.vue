@@ -18,19 +18,20 @@ const props = defineProps<{
 
 // Geen foto? Dan een deterministisch emoji + kleurverloop op basis van de
 // naam, zodat elk recept een herkenbaar, aantrekkelijk plaatje heeft zonder
-// dat we van internet afhankelijk zijn.
+// dat we van internet afhankelijk zijn. Kleuren in de warme tinten van het
+// thema (tomaat, saffraan, pruim, petrol).
 const EMOJIS = [
   "🍳", "🥗", "🍲", "🍛", "🍜", "🥘", "🍝", "🥪", "🌯", "🍱",
   "🥞", "🧇", "🥑", "🥦", "🍤", "🐟", "🍗", "🥕", "🧆", "🍚"
 ];
 const GRADIENTS = [
   "linear-gradient(135deg, #f6d365, #fda085)",
-  "linear-gradient(135deg, #a8e6cf, #3c6e52)",
-  "linear-gradient(135deg, #fbc2eb, #a6c1ee)",
+  "linear-gradient(135deg, #ffb199, #cf3a21)",
+  "linear-gradient(135deg, #cde3e6, #4f8a93)",
   "linear-gradient(135deg, #f9d423, #e78c3d)",
-  "linear-gradient(135deg, #84fab0, #8fd3f4)",
+  "linear-gradient(135deg, #fde2c4, #e9a23b)",
   "linear-gradient(135deg, #ffecd2, #fcb69f)",
-  "linear-gradient(135deg, #c2e59c, #64b3f4)",
+  "linear-gradient(135deg, #e7c6d8, #8e4a6e)",
   "linear-gradient(135deg, #f7797d, #fbd786)"
 ];
 

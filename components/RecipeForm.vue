@@ -9,9 +9,9 @@
     </FormField>
 
     <div>
-      <span class="text-xs font-medium text-muted-foreground">Categorie</span>
+      <span class="text-xs font-medium text-muted-foreground">Eetmomenten (één of meer)</span>
       <div class="mt-1 flex flex-wrap gap-1.5">
-        <FilterChip v-for="c in RECIPE_CATEGORIEEN" :key="c" :active="form.categorie === c" @click="form.categorie = c">
+        <FilterChip v-for="c in RECIPE_CATEGORIEEN" :key="c" :active="form.categorieen.includes(c)" @click="toggleCategorie(c)">
           {{ RECIPE_CATEGORIE_LABELS[c] }}
         </FilterChip>
       </div>
@@ -77,7 +77,7 @@
 
 <script setup lang="ts">
 import { Star, Plus } from "lucide-vue-next";
-import { RECIPE_CATEGORIEEN, RECIPE_CATEGORIE_LABELS } from "~/composables/useMealMoments";
+import { RECIPE_CATEGORIEEN, RECIPE_CATEGORIE_LABELS, type RecipeCategorie } from "~/composables/useMealMoments";
 import { emptyRecipeRow, type RecipeFormState } from "~/composables/useRecipeForm";
 
 // Gedeeld formulier voor recept toevoegen én bewerken. De ouder bezit de
@@ -113,6 +113,17 @@ function ingredientGramPerStuk(ingredientId: string) {
 const heeftOngeldigeStuksRegel = computed(() =>
   form.value.rows.some((r) => r.eenheid === "stuks" && (!r.ingredientId || !ingredientGramPerStuk(r.ingredientId)))
 );
+
+// Aan/uit per eetmoment; de laatste kan niet uit, een recept hoort altijd
+// bij minstens één moment. Volgorde blijft die van RECIPE_CATEGORIEEN.
+function toggleCategorie(c: RecipeCategorie) {
+  const huidig = form.value.categorieen;
+  if (huidig.includes(c)) {
+    if (huidig.length > 1) form.value.categorieen = huidig.filter((x) => x !== c);
+  } else {
+    form.value.categorieen = RECIPE_CATEGORIEEN.filter((x) => x === c || huidig.includes(x));
+  }
+}
 
 function onFile(e: Event) {
   form.value.photo = (e.target as HTMLInputElement).files?.[0] ?? null;

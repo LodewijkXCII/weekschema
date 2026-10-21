@@ -82,9 +82,10 @@ export const ingredients = pgTable("ingredients", {
   createdAt: timestamp("created_at").notNull().defaultNow()
 });
 
-// Een recept hoort bij precies 1 categorie, die overeenkomt met een
-// eetmoment (zie MEAL_MOMENTS). Dit voorkomt dat het weekbord een
-// dinerrecept voorstelt voor het ontbijt-vakje, en andersom.
+// Een recept hoort bij één of meer categorieën (bv. lunch én diner), die
+// overeenkomen met de eetmomenten (zie MEAL_MOMENTS). Het weekbord stelt een
+// recept alleen voor bij een eetmoment waarvan de categorie erin staat, dus
+// geen dinerrecept in het ontbijt-vakje.
 export const recipeCategorieen = ["ontbijt", "lunch", "diner", "tussendoor"] as const;
 export type RecipeCategorie = (typeof recipeCategorieen)[number];
 
@@ -94,7 +95,7 @@ export const recipes = pgTable("recipes", {
     .notNull()
     .references(() => households.id, { onDelete: "cascade" }),
   naam: text("naam").notNull(),
-  categorie: text("categorie").$type<RecipeCategorie>().notNull().default("diner"),
+  categorieen: text("categorieen").array().$type<RecipeCategorie[]>().notNull().default(["diner"]),
   afbeeldingUrl: text("afbeelding_url"),
   bereiding: text("bereiding"),
   porties: integer("porties").notNull().default(1),
@@ -254,6 +255,25 @@ export const mealSlots = pgTable(
     uniqSlot: unique().on(t.weekPlanId, t.dag, t.mealMoment)
   })
 );
+
+// Opgeslagen stand van de boodschappenlijst van één week, gedeeld door het
+// huishouden. De lijst zelf wordt niet opgeslagen (die volgt altijd live uit
+// het weekbord), alleen wat jullie ermee gedaan hebben:
+// - uitgesloten: gerechten die deze week niet gekocht hoeven te worden,
+//   als sleutel "r:<recipeId>" (recept) of "i:<ingredientId>" (los ingrediënt);
+// - gekocht: afgevinkte items (op ingrediëntnaam, net als de lijst zelf);
+// - basisNodig: basisvoorraad-items die op zijn en dus toch mee moeten.
+export const shoppingLists = pgTable("shopping_lists", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  weekPlanId: uuid("week_plan_id")
+    .notNull()
+    .unique()
+    .references(() => weekPlans.id, { onDelete: "cascade" }),
+  uitgesloten: text("uitgesloten").array().notNull().default([]),
+  gekocht: text("gekocht").array().notNull().default([]),
+  basisNodig: text("basis_nodig").array().notNull().default([]),
+  updatedAt: timestamp("updated_at").notNull().defaultNow()
+});
 
 // --- relations (used for nested selects with db.query.*) -----------------
 

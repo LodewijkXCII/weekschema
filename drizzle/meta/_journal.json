@@ -64,6 +64,20 @@
       "when": 1791803227051,
       "tag": "0008_recipe_as_ingredient",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1792616897623,
+      "tag": "0009_recipe_categorieen",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1792617299762,
+      "tag": "0010_shopping_lists",
+      "breakpoints": true
     }
   ]
 }

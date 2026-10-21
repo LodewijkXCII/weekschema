@@ -18,7 +18,7 @@ export interface RecipeFormRow {
 
 export interface RecipeFormState {
   naam: string;
-  categorie: RecipeCategorie;
+  categorieen: RecipeCategorie[];
   porties: number;
   bereiding: string;
   // Komma-gescheiden invoer; wordt pas bij opslaan een array.
@@ -35,7 +35,7 @@ export function emptyRecipeRow(): RecipeFormRow {
 export function emptyRecipeForm(): RecipeFormState {
   return {
     naam: "",
-    categorie: "diner",
+    categorieen: ["diner"],
     porties: 1,
     bereiding: "",
     tags: "",
@@ -48,7 +48,7 @@ export function emptyRecipeForm(): RecipeFormState {
 export function recipeFormFrom(recipe: any): RecipeFormState {
   return {
     naam: recipe.naam,
-    categorie: recipe.categorie,
+    categorieen: [...recipe.categorieen],
     porties: recipe.porties,
     bereiding: recipe.bereiding ?? "",
     tags: (recipe.tags ?? []).join(", "),
@@ -68,7 +68,7 @@ export function recipeFormFrom(recipe: any): RecipeFormState {
 export function recipePayload(form: RecipeFormState) {
   return {
     naam: form.naam,
-    categorie: form.categorie,
+    categorieen: form.categorieen,
     porties: form.porties,
     bereiding: form.bereiding,
     favoriet: form.favoriet,

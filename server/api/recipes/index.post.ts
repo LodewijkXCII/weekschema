@@ -1,11 +1,12 @@
 import { requireHousehold } from "../../utils/session";
 import { db } from "../../db";
-import { recipes, recipeIngredients, recipeCategorieen, type RecipeCategorie } from "../../db/schema";
+import { recipes, recipeIngredients, type RecipeCategorie } from "../../db/schema";
 import { resolveRecipeIngredientRows, type RecipeIngredientInput } from "../../utils/recipeIngredients";
+import { parseCategorieen } from "../../utils/recipeCategorieen";
 
 interface Body {
   naam: string;
-  categorie: RecipeCategorie;
+  categorieen: RecipeCategorie[];
   bereiding?: string;
   porties: number;
   favoriet?: boolean;
@@ -24,13 +25,7 @@ export default defineEventHandler(async (event) => {
     });
   }
 
-  if (!recipeCategorieen.includes(body.categorie)) {
-    throw createError({
-      statusCode: 400,
-      statusMessage: `Categorie moet een van de volgende zijn: ${recipeCategorieen.join(", ")}`
-    });
-  }
-
+  const categorieen = parseCategorieen(body.categorieen);
   const ingredientenMetGram = await resolveRecipeIngredientRows(householdId, body.ingredienten);
 
   const recipe = await db.transaction(async (tx) => {
@@ -39,7 +34,7 @@ export default defineEventHandler(async (event) => {
       .values({
         householdId,
         naam: body.naam,
-        categorie: body.categorie,
+        categorieen,
         bereiding: body.bereiding ?? null,
         porties: body.porties || 1,
         favoriet: body.favoriet ?? false,
