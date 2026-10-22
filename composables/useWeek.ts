@@ -11,8 +11,13 @@ export function mondayOf(d: Date) {
   return date;
 }
 
+// YYYY-MM-DD van de LOKALE kalenderdatum. Niet toISOString(): dat rekent in
+// UTC, en maandag 00:00 Nederlandse tijd is in UTC nog zondag -- daardoor
+// werden weken vroeger onder de zondag opgeslagen (rechtgezet in migratie
+// 0011_week_start_maandag).
 export function isoDate(d: Date) {
-  return d.toISOString().slice(0, 10);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
 export function formatWeekDate(d: Date) {

@@ -14,3 +14,6 @@ uploads/*
 # op elke omgeving waar je 'm wil gebruiken (zie DEPLOY.md); ontbreekt 'ie,
 # dan valt de ingrediënt-zoekfunctie gewoon terug op alleen Albert Heijn.
 server/utils/NEVO/
+
+# Database-backups die deploy.sh op de Pi maakt
+backups/

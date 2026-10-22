@@ -9,11 +9,12 @@ import { hydrateSubRecipes } from "../../utils/recipeIngredients";
 // eetmomenten) on first visit to that week.
 export default defineEventHandler(async (event) => {
   const { householdId } = await requireHousehold(event);
-  const week = getRouterParam(event, "week");
+  const param = getRouterParam(event, "week");
 
-  if (!week || !/^\d{4}-\d{2}-\d{2}$/.test(week)) {
+  if (!param || !/^\d{4}-\d{2}-\d{2}$/.test(param)) {
     throw createError({ statusCode: 400, statusMessage: "Ongeldige week (verwacht YYYY-MM-DD)" });
   }
+  const week = maandagVan(param);
 
   let plan = await db.query.weekPlans.findFirst({
     where: and(eq(weekPlans.householdId, householdId), eq(weekPlans.weekStart, week))
@@ -46,3 +47,14 @@ export default defineEventHandler(async (event) => {
 
   return { plan, slots };
 });
+
+// Een week wordt altijd onder de maandag opgeslagen. Een zondag hoort bij de
+// week die daarna begint: oudere versies van de app (bv. nog in de cache van
+// de keukentablet) vroegen per ongeluk de zondag ervóór op, zie isoDate() in
+// composables/useWeek.ts. Andere dagen gaan naar de maandag van hun week.
+function maandagVan(iso: string) {
+  const d = new Date(iso + "T00:00:00Z");
+  const dag = d.getUTCDay(); // 0 = zondag
+  d.setUTCDate(d.getUTCDate() + (dag === 0 ? 1 : 1 - dag));
+  return d.toISOString().slice(0, 10);
+}

@@ -12,9 +12,11 @@ kiosk-weergave voor een keukentablet.
   accent. Kleuren altijd via de tokens, niet hardcoden (uitzondering: de
   placeholder-verlopen in `RecipeThumb.vue` en het app-icoon `public/icon.svg`,
   de PNG-iconen daarvan genereer je met
-  `npx @vite-pwa/assets-generator --preset minimal-2023 public/icon.svg`). `layouts/default.vue` is de normale app-chrome
-  (header/nav); `layouts/kiosk.vue` is bewust kaal (geen nav) voor
-  `pages/kiosk.vue`.
+  `npx @vite-pwa/assets-generator --preset minimal-2023 public/icon.svg`).
+  `layouts/default.vue` is de normale app-chrome: bovenin alleen Week,
+  Boodschappen en Recepten; Ingrediënten, Trends, Kiosk, Instellingen,
+  "Wat is nieuw", de versie en Uitloggen staan in de footer.
+  `layouts/kiosk.vue` is bewust kaal (geen nav) voor `pages/kiosk.vue`.
 - **Drizzle ORM** + **Postgres** -- data
 - **better-auth** -- login, email/wachtwoord, gedeeld tussen 2 accounts
   via een uitnodigingscode (zie households/householdMembers)
@@ -71,7 +73,11 @@ kiosk-weergave voor een keukentablet.
   samengevoegd -- verschillende varianten kunnen echt andere macro's hebben.
 - Een `weekPlan` heeft altijd precies 7 dagen x 5 momenten = 35
   `mealSlots`, aangemaakt bij het eerste bezoek aan die week
-  (`server/api/weekplans/[week].get.ts`). Slots worden nooit los
+  (`server/api/weekplans/[week].get.ts`). `weekStart` is altijd een
+  **maandag**: de client rekent met lokale datums (`isoDate()` in
+  `composables/useWeek.ts`, nooit `toISOString()` -- dat gaf vroeger de
+  zondag ervóór), en de server zet elke aangevraagde datum om naar de
+  maandag van die week (een zondag naar de maandag erna). Slots worden nooit los
   aangemaakt/verwijderd, alleen hun `recipeId` wordt gezet/leeggemaakt.
 - Elk `mealSlot` heeft een optioneel `personen` (stapjes van 0,5), in te
   stellen per vakje op het weekbord. `null` = standaard: 2,5 bij ontbijt en

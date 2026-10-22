@@ -35,7 +35,9 @@ export default defineEventHandler(async (event) => {
   const dagen: { datum: string; kcal: number; eiwit: number; vet: number; kh: number }[] = [];
 
   for (const plan of plans) {
-    const weekStart = new Date(plan.weekStart + "T00:00:00");
+    // Rekenen in UTC (de "Z"), zodat de datums kloppen ongeacht de
+    // tijdzone waarin de server draait.
+    const weekStart = new Date(plan.weekStart + "T00:00:00Z");
     for (let i = 0; i < weekDagen.length; i++) {
       const dag = weekDagen[i];
       const totals = { kcal: 0, eiwit: 0, vet: 0, kh: 0 };
@@ -61,7 +63,7 @@ export default defineEventHandler(async (event) => {
       if (totals.kcal === 0) continue;
 
       const datum = new Date(weekStart);
-      datum.setDate(datum.getDate() + i);
+      datum.setUTCDate(datum.getUTCDate() + i);
       dagen.push({ datum: datum.toISOString().slice(0, 10), ...totals });
     }
   }

@@ -20,6 +20,18 @@ export const CHANGE_SOORT_LABELS: Record<ChangeSoort, string> = {
 
 export const CHANGELOG: ChangelogDag[] = [
   {
+    datum: "2026-10-22",
+    titel: "Rustiger menu en beter zoeken in recepten",
+    items: [
+      { soort: "nieuw", tekst: "Recepten zoeken op naam, tag én ingrediënt (\"kip\" vindt alles waar kip in zit), sorteren op naam, nieuwste, kcal, eiwit of beoordeling, en filteren op kcal per portie en meerdere tags tegelijk. Je filters blijven bewaard als je terugkomt." },
+      { soort: "verbeterd", tekst: "Het menu bovenin toont alleen Week, Boodschappen en Recepten; Ingrediënten, Trends, Kiosk, Instellingen en Uitloggen staan onderaan elke pagina." },
+      { soort: "opgelost", tekst: "Weken worden weer onder de juiste maandag opgeslagen (gingen door een tijdzonefout onder de zondag ervóór). Bestaande weken zijn automatisch verplaatst, dubbele weken samengevoegd." },
+      { soort: "opgelost", tekst: "Trends tonen de juiste datum per dag." },
+      { soort: "verbeterd", tekst: "Kcal heeft een eigen kleur (indigo), zodat dagen boven je doel (rood) in trends en op het weekbord direct opvallen." },
+      { soort: "techniek", tekst: "Bij elke update wordt eerst een backup van de database gemaakt." }
+    ]
+  },
+  {
     datum: "2026-10-21",
     titel: "Nieuw weekbord, eigen kleuren en een slimmere boodschappenlijst",
     items: [

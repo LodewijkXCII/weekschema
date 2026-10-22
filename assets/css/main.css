@@ -1,8 +1,8 @@
 /* Design tokens. Opzet (tokens + Tailwind-utilities) komt van het
    Lovable-referentieontwerp; het kleurschema is eigen: tomaatrood als
    hoofdkleur op creme, aubergine voor tekst en saffraan als accent. De
-   macrokleuren: kcal volgt de hoofdkleur, eiwit (pruim), kh (saffraan) en vet
-   (petrol) zijn zo gekozen dat ze in balken goed te onderscheiden zijn. */
+   macrokleuren: kcal (indigo), eiwit (pruim), kh (saffraan) en vet (petrol)
+   staan los van de hoofdkleur, zodat "boven je doel" (rood) altijd opvalt. */
 @import "tailwindcss";
 
 :root {
@@ -31,7 +31,7 @@
   --protein: oklch(52% 0.15 345);
   --carbs: oklch(74% 0.15 78);
   --fat: oklch(60% 0.1 205);
-  --kcal: oklch(57% 0.19 32);
+  --kcal: oklch(50% 0.14 270);
   --sidebar: oklch(98.5% 0.01 75);
   --sidebar-foreground: oklch(25% 0.04 345);
   --sidebar-primary: oklch(57% 0.19 32);
@@ -78,7 +78,7 @@
     --protein: oklch(72% 0.14 345);
     --carbs: oklch(81% 0.14 80);
     --fat: oklch(74% 0.1 205);
-    --kcal: oklch(70% 0.17 35);
+    --kcal: oklch(72% 0.12 270);
     --sidebar: oklch(21% 0.02 345);
     --sidebar-foreground: oklch(94% 0.012 75);
     --sidebar-primary: oklch(70% 0.17 35);
@@ -118,7 +118,7 @@
   --protein: oklch(72% 0.14 345);
   --carbs: oklch(81% 0.14 80);
   --fat: oklch(74% 0.1 205);
-  --kcal: oklch(70% 0.17 35);
+  --kcal: oklch(72% 0.12 270);
   --sidebar: oklch(21% 0.02 345);
   --sidebar-foreground: oklch(94% 0.012 75);
   --sidebar-primary: oklch(70% 0.17 35);
