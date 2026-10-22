@@ -7,7 +7,7 @@
       <FilterChip :active="mode === 'photo'" @click="mode = 'photo'"><Camera class="size-3.5" />Foto</FilterChip>
     </div>
 
-    <FormField v-if="mode === 'url'" label="Link naar het recept" class="mb-2.5">
+    <FormField v-if="mode === 'url'" label="Link naar het recept (website, Instagram of TikTok)" class="mb-2.5">
       <input v-model="url" placeholder="https://..." class="form-input" />
     </FormField>
     <FormField v-else-if="mode === 'text'" label="Geplakte tekst (bv. een Instagram-bijschrift)" class="mb-2.5">
@@ -26,6 +26,7 @@
     >
       {{ importing ? "Bezig met importeren…" : "Importeer" }}
     </button>
+    <p v-if="importing && mode === 'url'" class="mt-2 text-xs text-muted-foreground">Post ophalen en recept herkennen, dit duurt meestal 10-20 seconden…</p>
     <p v-if="error" class="mt-2 text-sm text-destructive">{{ error }}</p>
   </div>
 </template>
@@ -35,10 +36,17 @@ import { Link2, ClipboardPaste, Camera } from "lucide-vue-next";
 
 // Haalt een recept op via /api/recipes/extract (URL, geplakte tekst of foto)
 // en geeft het ruwe resultaat door; de ouder vult er het formulier mee.
+// `initialUrl` + `autoStart`: voor een link die via "Delen -> Weekschema" is
+// binnengekomen (zie pages/recipes/new.vue) -- dan meteen importeren.
+const props = defineProps<{ initialUrl?: string; autoStart?: boolean }>();
 const emit = defineEmits<{ (e: "imported", result: any): void }>();
 
 const mode = ref<"url" | "text" | "photo">("url");
-const url = ref("");
+const url = ref(props.initialUrl ?? "");
+
+onMounted(() => {
+  if (props.autoStart && url.value) runImport();
+});
 const text = ref("");
 const photo = ref<File | null>(null);
 const importing = ref(false);

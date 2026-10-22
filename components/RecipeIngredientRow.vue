@@ -1,7 +1,9 @@
 <template>
   <div>
-    <div class="flex items-end gap-2">
-      <div class="flex-[2]">
+    <!-- Op een telefoon past alles niet naast elkaar: dan staat de kiezer
+         (met +) op een eigen regel en hoeveelheid/eenheid/verwijderen eronder. -->
+    <div class="flex flex-wrap items-end gap-2 sm:flex-nowrap">
+      <div class="min-w-0 flex-[1_1_calc(100%-2.75rem)] sm:flex-[2]">
         <span class="text-xs font-medium text-muted-foreground">Ingrediënt</span>
         <div class="mt-1">
           <IngredientPicker
@@ -23,7 +25,7 @@
       >
         <Plus class="size-4" />
       </button>
-      <FormField label="Hoeveelheid" class="flex-1">
+      <FormField label="Hoeveelheid" class="min-w-0 flex-1">
         <input v-model.number="row.hoeveelheid" type="number" min="0.1" step="0.1" required class="form-input tabular-nums" />
       </FormField>
       <FormField label="Eenheid" class="w-28 shrink-0">

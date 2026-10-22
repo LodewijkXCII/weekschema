@@ -17,13 +17,13 @@
       </div>
     </div>
 
-    <div class="grid grid-cols-2 gap-3">
+    <div class="grid gap-3 sm:grid-cols-2">
       <FormField label="Aantal porties">
         <input v-model.number="form.porties" type="number" min="1" required class="form-input tabular-nums" />
       </FormField>
       <label class="block">
         <span class="text-xs font-medium text-muted-foreground">{{ photoLabel }}</span>
-        <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="mt-1.5 block text-sm" @change="onFile" />
+        <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="mt-1.5 block w-full text-sm" @change="onFile" />
       </label>
     </div>
 

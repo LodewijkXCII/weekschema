@@ -22,7 +22,11 @@ kiosk-weergave voor een keukentablet.
   via een uitnodigingscode (zie households/householdMembers)
 - **Anthropic Claude API** (`server/utils/claude.ts`) -- recept-import
   vanaf URL/tekst/foto, met een eigen `ANTHROPIC_API_KEY` (kosten op het
-  eigen account van de gebruiker, geen gedeelde key)
+  eigen account van de gebruiker, geen gedeelde key). Instagram/TikTok-links
+  worden apart behandeld in `server/utils/recipeImport.ts` (caption uit de
+  pagina-JSON resp. `og:description`, met een specifieke User-Agent per
+  platform); Android kan posts direct delen naar `/recipes/new` via
+  `share_target` in het PWA-manifest (`nuxt.config.ts`).
 - Deploy: zelf gehost via Docker Compose op een Raspberry Pi, alleen
   bereikbaar binnen het thuisnetwerk plus via **Twingate** voor toegang van
   buitenaf (geen publieke poorten). Deploys gaan automatisch via GitHub

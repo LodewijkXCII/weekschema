@@ -91,6 +91,15 @@ export default defineNuxtConfig({
       display: "standalone",
       theme_color: "#cf3a21",
       background_color: "#fdf6ed",
+      // Android: "Delen -> Weekschema" vanuit bv. Instagram of TikTok opent
+      // het receptformulier en start meteen de import. De link zit
+      // (afhankelijk van de app) in `url` of ergens in `text`; zie
+      // pages/recipes/new.vue. iOS/Safari ondersteunt dit niet.
+      share_target: {
+        action: "/recipes/new",
+        method: "GET",
+        params: { title: "title", text: "text", url: "url" }
+      },
       icons: [
         { src: "pwa-64x64.png", sizes: "64x64", type: "image/png" },
         { src: "pwa-192x192.png", sizes: "192x192", type: "image/png" },

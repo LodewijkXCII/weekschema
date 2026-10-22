@@ -68,6 +68,7 @@ Regels:
   - Pound/lb ≈ 454 g, ounce/oz ≈ 28 g.
   - Vage hoeveelheden ("1 teentje", "naar smaak") -> een redelijke schatting in grammen.
 - Laat ingrediënten zonder zinnige hoeveelheid (bv. "naar smaak serveren met...") weg.
+- Gebruik alleen ingrediënten die in de bron staan; verzin er geen bij. Noemt de bron geen ingrediënten (bv. een social-mediapost waarvan het recept alleen in de video zit), geef dan een lege "ingredienten"-lijst.
 - "bereiding" is de bereidingswijze als doorlopende tekst, of null als die ontbreekt. Noemt de tekst een oventemperatuur: reken Fahrenheit om naar Celsius indien nodig, en rond af op de dichtstbijzijnde 5 graden Celsius (bv. 350°F -> 175°C, 177°C -> 175°C).
 - Vertaal alles naar het Nederlands, ook als de brontekst een andere taal gebruikt.
 - Geef uitsluitend de gevraagde JSON terug.`;

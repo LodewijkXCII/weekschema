@@ -11,7 +11,7 @@
       {{ showImport ? "Handmatig invoeren" : "Recept importeren (URL / tekst / foto)" }}
     </button>
 
-    <RecipeImportPanel v-if="showImport" class="mb-4" @imported="onImported" />
+    <RecipeImportPanel v-if="showImport" :initial-url="gedeeldeLink" :auto-start="!!gedeeldeLink" class="mb-4" @imported="onImported" />
 
     <RecipeForm v-model="form" :loading="loading" :error="error" @submit="submit">
       <template #notice>
@@ -36,7 +36,19 @@ const form = ref(emptyRecipeForm());
 const error = ref("");
 const loading = ref(false);
 
-const showImport = ref(false);
+// Via "Delen -> Weekschema" op Android (share_target in nuxt.config.ts) komt
+// de link binnen als ?url=, of -- bij o.a. Instagram en TikTok -- ergens in
+// ?text= (soms met de caption ervoor). De eerste link wint.
+const route = useRoute();
+const gedeeldeLink = (() => {
+  for (const veld of [route.query.url, route.query.text, route.query.title]) {
+    const match = typeof veld === "string" ? veld.match(/https?:\/\/\S+/) : null;
+    if (match) return match[0];
+  }
+  return "";
+})();
+
+const showImport = ref(!!gedeeldeLink);
 const importedUnmatchedCount = ref(0);
 
 function onImported(result: any) {

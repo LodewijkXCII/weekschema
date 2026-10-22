@@ -21,8 +21,12 @@ export const CHANGE_SOORT_LABELS: Record<ChangeSoort, string> = {
 export const CHANGELOG: ChangelogDag[] = [
   {
     datum: "2026-10-22",
-    titel: "Rustiger menu en beter zoeken in recepten",
+    titel: "Recepten van Instagram en TikTok, rustiger menu en beter zoeken",
     items: [
+      { soort: "nieuw", tekst: "Recepten importeren vanaf een Instagram- of TikTok-link: het recept wordt uit de beschrijving van de post gehaald." },
+      { soort: "nieuw", tekst: "Android: deel een post vanuit Instagram of TikTok direct naar Weekschema (Delen → Weekschema) en de import start vanzelf. Werkt in de geïnstalleerde app." },
+      { soort: "verbeterd", tekst: "Staat het recept alleen in de video, dan krijg je een duidelijke melding in plaats van een verzonnen recept." },
+      { soort: "verbeterd", tekst: "Het receptformulier past nu op een telefoonscherm." },
       { soort: "nieuw", tekst: "Recepten zoeken op naam, tag én ingrediënt (\"kip\" vindt alles waar kip in zit), sorteren op naam, nieuwste, kcal, eiwit of beoordeling, en filteren op kcal per portie en meerdere tags tegelijk. Je filters blijven bewaard als je terugkomt." },
       { soort: "verbeterd", tekst: "Het menu bovenin toont alleen Week, Boodschappen en Recepten; Ingrediënten, Trends, Kiosk, Instellingen en Uitloggen staan onderaan elke pagina." },
       { soort: "opgelost", tekst: "Weken worden weer onder de juiste maandag opgeslagen (gingen door een tijdzonefout onder de zondag ervóór). Bestaande weken zijn automatisch verplaatst, dubbele weken samengevoegd." },

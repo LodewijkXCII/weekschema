@@ -34,6 +34,14 @@ export default defineEventHandler(async (event) => {
     ? await extractFromUpload(event)
     : await extractFromBody(event);
 
+  if (!extracted.ingredienten?.length) {
+    throw createError({
+      statusCode: 422,
+      statusMessage:
+        "Hier staan geen ingrediënten in -- bij Instagram/TikTok zit het recept dan waarschijnlijk alleen in de video. Maak een screenshot van het recept en gebruik \"Foto\"."
+    });
+  }
+
   const householdIngredients = await db.query.ingredients.findMany({
     where: eq(ingredients.householdId, householdId)
   });
