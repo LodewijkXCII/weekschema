@@ -29,33 +29,64 @@ async function getToken(): Promise<string> {
   return cachedToken.token;
 }
 
-function extractMacros(detail: any) {
-  const header = detail?.tradeItem?.nutritionalInformation?.nutrientHeaders?.[0];
-  if (!header) return null;
-  // Alleen waarden "per 100 [eenheid]" vertrouwen we 1-op-1 als "per 100g" --
-  // dat is verreweg de gangbare basis bij AH en scheelt herrekenen.
-  if (header.nutrientBasisQuantity?.value !== 100) return null;
+// AH geeft voedingswaarden als tekst, bv. "367.0 kJ (87.0 kcal)", "9.7 g" of
+// "<0.5 g". Pakt het getal dat bij de gevraagde eenheid hoort.
+function parseNutrientValue(raw: unknown, unit: "g" | "kcal"): number | null {
+  if (typeof raw !== "string") return null;
+  const re = unit === "kcal" ? /([\d.,]+)\s*kcal/i : /<?\s*([\d.,]+)\s*g\b/i;
+  const m = raw.match(re);
+  if (!m) return null;
+  const n = Number(m[1].replace(",", "."));
+  return Number.isFinite(n) ? n : null;
+}
 
-  const find = (code: string, unit?: string) =>
-    header.nutrientDetail?.find(
-      (n: any) =>
-        n.nutrientTypeCode?.value === code &&
-        (!unit || n.quantityContained?.[0]?.measurementUnitCode?.value === unit)
-    )?.quantityContained?.[0]?.value;
+function extractMacros(product: any) {
+  const nutritions: any[] = product?.tradeItem?.nutritions ?? [];
+  // Alleen waarden "per 100 [eenheid]" vertrouwen we 1-op-1 als "per 100g" --
+  // dat is verreweg de gangbare basis bij AH en scheelt herrekenen. Bij
+  // meerdere tabellen (onbereid/bereid) heeft de onbereide de voorkeur.
+  const per100 = nutritions.filter((n) => /^100([.,]0+)?\s/.test(n?.basisQuantity ?? ""));
+  const table = per100.find((n) => /onbereid/i.test(n?.preparationState ?? "")) ?? per100[0];
+  if (!table) return null;
+
+  const find = (code: string, unit: "g" | "kcal") =>
+    parseNutrientValue(table.nutrients?.find((n: any) => n?.type === code)?.value, unit);
 
   const kcal = find("ENER-", "kcal");
-  const eiwit = find("PRO-");
-  const vet = find("FAT");
-  const koolhydraten = find("CHOAVL");
+  const eiwit = find("PRO-", "g");
+  const vet = find("FAT", "g");
+  const koolhydraten = find("CHOAVL", "g");
 
-  if ([kcal, eiwit, vet, koolhydraten].some((v) => typeof v !== "number")) return null;
+  if (kcal === null || eiwit === null || vet === null || koolhydraten === null) return null;
 
   return {
-    kcalPer100g: kcal as number,
-    eiwitPer100g: eiwit as number,
-    vetPer100g: vet as number,
-    koolhydratenPer100g: koolhydraten as number
+    kcalPer100g: kcal,
+    eiwitPer100g: eiwit,
+    vetPer100g: vet,
+    koolhydratenPer100g: koolhydraten
   };
+}
+
+// De oude REST-detailroute (/mobile-services/product/detail/v4/fir/:id) geeft
+// sinds december 2026 alleen nog 404; de app haalt productdetails nu via
+// GraphQL op. Eén request per product: één mislukt product in een gebundelde
+// query maakt het hele antwoord leeg.
+const PRODUCT_NUTRITION_QUERY = `query ProductNutrition($id: Int!) {
+  product(id: $id) {
+    id
+    tradeItem { nutritions { basisQuantity preparationState nutrients { type value } } }
+  }
+}`;
+
+async function fetchProductNutrition(id: number, headers: Record<string, string>) {
+  const res = await fetch("https://api.ah.nl/graphql", {
+    method: "POST",
+    headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify({ query: PRODUCT_NUTRITION_QUERY, variables: { id } })
+  });
+  if (!res.ok) return null;
+  const data = await res.json();
+  return data?.data?.product ?? null;
 }
 
 export interface AhProductMatch {
@@ -87,13 +118,8 @@ export async function searchAhProducts(query: string, limit = 8): Promise<AhProd
   const results = await Promise.all(
     products.map(async (p): Promise<AhProductMatch | null> => {
       try {
-        const detailRes = await fetch(
-          `https://api.ah.nl/mobile-services/product/detail/v4/fir/${p.webshopId}`,
-          { headers }
-        );
-        if (!detailRes.ok) return null;
-        const detail = await detailRes.json();
-        const macros = extractMacros(detail);
+        const product = await fetchProductNutrition(p.webshopId, headers);
+        const macros = extractMacros(product);
         if (!macros) return null;
 
         return {

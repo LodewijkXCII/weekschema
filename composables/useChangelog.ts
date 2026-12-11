@@ -20,6 +20,13 @@ export const CHANGE_SOORT_LABELS: Record<ChangeSoort, string> = {
 
 export const CHANGELOG: ChangelogDag[] = [
   {
+    datum: "2026-12-11",
+    titel: "Voedingswaarden van Albert Heijn werken weer",
+    items: [
+      { soort: "opgelost", tekst: "Bij het zoeken naar een ingrediënt komen de producten van Albert Heijn weer mét voedingswaarden terug. AH had de manier veranderd waarop hun app productdetails ophaalt." }
+    ]
+  },
+  {
     datum: "2026-10-22",
     titel: "Recepten van Instagram en TikTok, rustiger menu en beter zoeken",
     items: [
