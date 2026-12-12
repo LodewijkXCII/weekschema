@@ -24,7 +24,8 @@ export const CHANGELOG: ChangelogDag[] = [
     titel: "Nieuw adres: weekschema.zweersdesign.xyz",
     items: [
       { soort: "techniek", tekst: "Weekschema draait nu op de server in plaats van op de keuken-Pi, en is ook bereikbaar via https://weekschema.zweersdesign.xyz." },
-      { soort: "opgelost", tekst: "Inloggen via het nieuwe adres gaf \"Invalid origin\"; dat werkt nu." }
+      { soort: "opgelost", tekst: "Inloggen via het nieuwe adres gaf \"Invalid origin\"; dat werkt nu." },
+      { soort: "verbeterd", tekst: "Het app-icoon op je telefoon is nu helemaal oranje, zonder witte rand eromheen." }
     ]
   },
   {

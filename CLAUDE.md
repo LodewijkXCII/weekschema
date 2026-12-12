@@ -11,8 +11,8 @@ kiosk-weergave voor een keukentablet.
   kleurschema eigen: tomaatrood (primary) op crème, aubergine tekst, saffraan
   accent. Kleuren altijd via de tokens, niet hardcoden (uitzondering: de
   placeholder-verlopen in `RecipeThumb.vue` en het app-icoon `public/icon.svg`,
-  de PNG-iconen daarvan genereer je met
-  `npx @vite-pwa/assets-generator --preset minimal-2023 public/icon.svg`).
+  de PNG-iconen daarvan genereer je met `npx @vite-pwa/assets-generator`,
+  dat `pwa-assets.config.ts` leest: minimal-2023-maten zonder witte rand).
   `layouts/default.vue` is de normale app-chrome: bovenin alleen Week,
   Boodschappen en Recepten; Ingrediënten, Trends, Kiosk, Instellingen,
   "Wat is nieuw", de versie en Uitloggen staan in de footer.
