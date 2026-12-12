@@ -10,6 +10,16 @@ export const auth = betterAuth({
   }),
   secret: process.env.BETTER_AUTH_SECRET,
   baseURL: process.env.BETTER_AUTH_URL,
+  // Andere adressen waarop de app ook bereikbaar is, bv. via een reverse
+  // proxy (https://weekschema.zweersdesign.xyz naast http://<ip>:3070).
+  // Zonder dit weigert better-auth inloggen daar met "Invalid origin".
+  // Komma-gescheiden in BETTER_AUTH_TRUSTED_ORIGINS. BETTER_AUTH_URL zelf
+  // bewust op het http-adres laten: een https-baseURL zet "secure" cookies,
+  // en dan werkt inloggen via het IP-adres (kiosk) niet meer.
+  trustedOrigins: (process.env.BETTER_AUTH_TRUSTED_ORIGINS ?? "")
+    .split(",")
+    .map((o) => o.trim())
+    .filter(Boolean),
   emailAndPassword: {
     enabled: true,
     // No mail provider configured yet -- fine for a 2-person household app.

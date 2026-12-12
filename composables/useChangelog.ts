@@ -20,6 +20,14 @@ export const CHANGE_SOORT_LABELS: Record<ChangeSoort, string> = {
 
 export const CHANGELOG: ChangelogDag[] = [
   {
+    datum: "2026-12-12",
+    titel: "Nieuw adres: weekschema.zweersdesign.xyz",
+    items: [
+      { soort: "techniek", tekst: "Weekschema draait nu op de server in plaats van op de keuken-Pi, en is ook bereikbaar via https://weekschema.zweersdesign.xyz." },
+      { soort: "opgelost", tekst: "Inloggen via het nieuwe adres gaf \"Invalid origin\"; dat werkt nu." }
+    ]
+  },
+  {
     datum: "2026-12-11",
     titel: "Voedingswaarden van Albert Heijn werken weer",
     items: [
