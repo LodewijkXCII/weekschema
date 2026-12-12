@@ -31,7 +31,11 @@ kiosk-weergave voor een keukentablet.
   bereikbaar binnen het thuisnetwerk plus via **Twingate** voor toegang van
   buitenaf (geen publieke poorten). Deploys gaan automatisch via GitHub
   Actions bij een push naar `main` op de publieke repo
-  `LodewijkXCII/weekschema`
+  `LodewijkXCII/weekschema`; het image wordt op een amd64-runner gebouwd en
+  naar `ghcr.io/lodewijkxcii/weekschema` gepusht, de server pullt alleen
+  (nooit op de server bouwen, dat legde de Pi plat). In overstap (dec 2026):
+  de server verhuist van de Pi naar een x86-mini-pc (192.168.0.217, poort
+  3070, naast andere Docker-stacks); de Pi wordt alleen nog kiosk-scherm
   (zie `.github/workflows/deploy.yml`, `docker-compose.prod.yml`,
   `deploy.sh` en `DEPLOY.md` voor de volledige eenmalige server-setup).
 

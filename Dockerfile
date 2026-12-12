@@ -17,6 +17,10 @@ ENV GIT_SHA=$GIT_SHA BUILD_TIME=$BUILD_TIME
 RUN npm run build
 
 FROM node:22-slim AS run
+# app=weekschema: deploy.sh ruimt alleen images met dit label op.
+# image.source koppelt het ghcr.io-package aan de GitHub-repo.
+LABEL app=weekschema \
+      org.opencontainers.image.source=https://github.com/LodewijkXCII/weekschema
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=build /app/.output ./.output

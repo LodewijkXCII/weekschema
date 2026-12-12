@@ -16,13 +16,15 @@ services:
       retries: 10
 
   app:
+    # Gebouwd door GitHub Actions (deploy.yml) op een ARM64-runner en hier
+    # alleen gepulld; IMAGE_TAG zet deploy.sh op de commit-sha. Bouwen op de
+    # Pi zelf kan nog in noodgevallen:
+    #   docker compose -f docker-compose.prod.yml build app
+    # (de versie-indicator toont dan "unknown").
+    image: ghcr.io/lodewijkxcii/weekschema:${IMAGE_TAG:-latest}
     build:
       context: .
       dockerfile: Dockerfile
-      args:
-        # Gezet door deploy.sh -- voor de versie-indicator in de header.
-        GIT_SHA: ${GIT_SHA:-unknown}
-        BUILD_TIME: ${BUILD_TIME:-unknown}
     restart: unless-stopped
     env_file:
       - .env
@@ -47,7 +49,8 @@ services:
       # deed -- 127.0.0.1 is voor extern verkeer niet onderscheppbaar. Nog
       # steeds niet publiek: alleen bereikbaar binnen je eigen thuisnetwerk,
       # plus via Twingate voor toestellen daarbuiten.
-      - "3000:3000"
+      # 3070 op de host: de server draait meerdere stacks, 3000 is te gewoon.
+      - "3070:3000"
     depends_on:
       db:
         condition: service_healthy
@@ -57,7 +60,13 @@ services:
   # host zodat 'ie de app hierboven via de Pi's eigen LAN-adres kan
   # bereiken. Tokens komen uit .env, gegenereerd bij het aanmaken van dit
   # Remote Network in de Twingate admin console (zie DEPLOY.md).
+  #
+  # Staat achter een profile: start alleen met
+  #   docker compose -f docker-compose.prod.yml --profile twingate up -d
+  # Zo draait er per netwerk maar één connector (tijdens de overstap nog die
+  # op de Pi; een connector kan elk LAN-adres bereiken, dus ook deze server).
   twingate-connector:
+    profiles: ["twingate"]
     image: twingate/connector:latest
     restart: unless-stopped
     network_mode: host

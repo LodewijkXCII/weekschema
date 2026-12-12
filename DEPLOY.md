@@ -210,8 +210,23 @@ Repo → Settings → Secrets and variables → Actions → New repository secre
 | `DEPLOY_SSH_KEY` | volledige inhoud van de **private** sleutel uit stap 8 |
 
 `.github/workflows/deploy.yml` verwacht de repo op `/opt/weekschema` op de
-Pi (zie `script: bash /opt/weekschema/deploy.sh`) -- pas dat pad aan in de
-workflow als je een andere locatie hebt gebruikt in stap 2.
+Pi -- pas dat pad aan in de workflow als je een andere locatie hebt gebruikt
+in stap 2.
+
+## 9b. GitHub: image-package publiek maken (eenmalig)
+
+Het Docker-image wordt door GitHub Actions gebouwd (native ARM64-runner) en
+gepusht naar `ghcr.io/lodewijkxcii/weekschema`; de Pi pullt het alleen nog.
+Na de **eerste** geslaagde build staat dat package standaard op privé, en
+dan kan de Pi het niet zonder login ophalen. Eenmalig: github.com →
+je profiel → **Packages** → `weekschema` → **Package settings** → *Change
+visibility* → **Public**. (Het image bevat geen geheimen: `.env` en het
+NEVO-bestand zitten niet in de build-context, zie `.dockerignore`.)
+
+Zorg ook dat alles in `/opt/weekschema` van de deploy-gebruiker is en niet
+van root -- draai daar nooit `sudo git ...`, anders faalt de volgende deploy
+op `insufficient permission for adding an object to repository database`.
+Herstellen: `sudo chown -R $USER: /opt/weekschema`.
 
 ## 10. Touchscreen kiosk-modus (Pi = server + scherm)
 
@@ -274,12 +289,17 @@ activeren die service worker alleen via **HTTPS** (of `localhost`). Via
 - **Dev**: blijft ongewijzigd op je Windows-machine, `docker compose up`
   (het gewone, niet-`.prod`-bestand), met live-reload zoals altijd.
 - **Deploy**: commit + `git push` naar `main` → GitHub Actions draait
-  `nuxt typecheck` als eerste check, verbindt daarna via Twingate met de
-  Pi (SSH-resource, stap 6/7), en voert `deploy.sh` uit
-  (`git reset --hard origin/main`, image herbouwen op de Pi zelf,
-  herstarten, migraties draaien, oude images opruimen).
+  `nuxt typecheck` als eerste check, bouwt het ARM64-image en pusht het naar
+  ghcr.io, verbindt daarna via Twingate met de Pi (SSH-resource, stap 6/7),
+  wacht tot SSH antwoordt, en voert `deploy.sh` uit
+  (`git reset --hard origin/main`, image pullen, herstarten, backup,
+  migraties draaien, oude images opruimen). Er wordt niet meer op de Pi
+  gebouwd -- dat duurde 20-30 min en legde de Pi (SD-kaart) zo plat dat
+  SSH en de app niet meer reageerden.
+- Mislukte deploy opnieuw proberen: Actions → Deploy → *Run workflow*.
 - Wil je een deploy handmatig herhalen op de Pi zelf (zonder GitHub)?
-  `bash /opt/weekschema/deploy.sh`.
+  `bash /opt/weekschema/deploy.sh` (pullt `:latest`; een oudere versie
+  terugzetten kan met `IMAGE_TAG=<commit-sha> bash deploy.sh`).
 - Logs bekijken op de Pi: `docker compose -f docker-compose.prod.yml logs -f app`.
 - Database-backup: `docker compose -f docker-compose.prod.yml exec db pg_dump -U weekplanner weekplanner > backup.sql`.
 - Receptfoto's staan niet in de database maar in `/opt/weekschema/uploads/`

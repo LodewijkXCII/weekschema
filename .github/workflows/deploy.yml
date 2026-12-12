@@ -3,6 +3,16 @@ name: Deploy
 on:
   push:
     branches: [main]
+  # Handmatig opnieuw draaien vanuit het Actions-tabblad.
+  workflow_dispatch:
+
+# Nooit twee deploys tegelijk naar de server; een nieuwere push wacht netjes.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/lodewijkxcii/weekschema
 
 jobs:
   typecheck:
@@ -16,19 +26,69 @@ jobs:
       - run: npx nuxt prepare
       - run: npx nuxt typecheck
 
-  deploy:
+  # Het image wordt hier gebouwd, niet op de server zelf (op de Pi duurde
+  # dat 20-30 minuten en legde het hem plat). De server is een x86-mini-pc,
+  # dus een gewone amd64-runner zonder emulatie.
+  build:
     needs: typecheck
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Bouwtijd bepalen
+        id: meta
+        run: echo "build_time=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:latest
+            ${{ env.IMAGE }}:${{ github.sha }}
+          build-args: |
+            GIT_SHA=${{ github.sha }}
+            BUILD_TIME=${{ steps.meta.outputs.build_time }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    needs: build
     runs-on: ubuntu-latest
     steps:
       # Legt een tijdelijke, uitgaande verbinding met je Twingate-netwerk --
-      # geen inkomende poorten nodig op de Pi, werkt ook achter NAT. De
+      # geen inkomende poorten nodig op de server, werkt ook achter NAT. De
       # runner krijgt hiermee toegang tot de Resources die aan deze Service
-      # Account zijn toegewezen (zie DEPLOY.md) -- in dit geval de Pi op
+      # Account zijn toegewezen (zie DEPLOY.md) -- in dit geval de server op
       # poort 22 voor de SSH-stap hieronder.
       - name: Verbind met Twingate
         uses: twingate/github-action@v1
         with:
           service-key: ${{ secrets.TWINGATE_SERVICE_KEY }}
+
+      # De Twingate-tunnel is niet altijd meteen bruikbaar nadat de vorige
+      # stap klaar is; eerder gaf dat sporadisch "dial tcp :22: i/o timeout".
+      # Wacht tot de SSH-poort echt antwoordt (max. ~3 minuten).
+      - name: Wacht tot de server bereikbaar is
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+        run: |
+          for i in $(seq 1 36); do
+            if timeout 5 bash -c "exec 3<>/dev/tcp/$HOST/22 && head -c 4 <&3 | grep -q SSH"; then
+              echo "SSH bereikbaar na poging $i"; exit 0
+            fi
+            echo "Poging $i: nog niet bereikbaar, opnieuw over 5 s"; sleep 5
+          done
+          echo "::error::Server niet bereikbaar via Twingate (check Connector en de SSH-resource/service account)"
+          exit 1
 
       - name: Deploy via SSH
         uses: appleboy/ssh-action@v1
@@ -36,7 +96,16 @@ jobs:
           host: ${{ secrets.DEPLOY_HOST }}
           username: ${{ secrets.DEPLOY_USER }}
           key: ${{ secrets.DEPLOY_SSH_KEY }}
-          # De Docker-build op de Pi duurt ruim 10 minuten (de standaard
-          # timeout van ssh-action), vooral het kopiëren van node_modules.
-          command_timeout: 30m
-          script: bash /opt/weekschema/deploy.sh
+          # Alleen nog pullen + herstarten + migreren, geen build meer.
+          command_timeout: 15m
+          # Let op: op de server hangt aan deze sleutel een vast commando
+          # (command="~/bin/weekschema-deploy" in authorized_keys, zie
+          # DEPLOY.md). Dat voert dit script NIET uit, maar haalt er alleen de
+          # commit-sha uit en doet zelf hetzelfde als hieronder. Dit script
+          # geldt dus alleen zonder die beperking.
+          script: |
+            set -e
+            cd ~/docker-containers/weekschema
+            git fetch origin main
+            git reset --hard origin/main
+            IMAGE_TAG="${{ github.sha }}" bash deploy.sh

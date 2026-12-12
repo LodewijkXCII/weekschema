@@ -23,7 +23,8 @@ export const CHANGELOG: ChangelogDag[] = [
     datum: "2026-12-11",
     titel: "Voedingswaarden van Albert Heijn werken weer",
     items: [
-      { soort: "opgelost", tekst: "Bij het zoeken naar een ingrediënt komen de producten van Albert Heijn weer mét voedingswaarden terug. AH had de manier veranderd waarop hun app productdetails ophaalt." }
+      { soort: "opgelost", tekst: "Bij het zoeken naar een ingrediënt komen de producten van Albert Heijn weer mét voedingswaarden terug. AH had de manier veranderd waarop hun app productdetails ophaalt." },
+      { soort: "techniek", tekst: "Nieuwe versies worden nu bij GitHub gebouwd in plaats van op de keuken-Pi. Een update is daardoor binnen een paar minuten live, en de app blijft tijdens een update gewoon werken." }
     ]
   },
   {
